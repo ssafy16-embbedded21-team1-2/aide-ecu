@@ -1,5 +1,5 @@
 #include "Dio.h"
-#include "Dio_Cfg.h"
+#include "Dio_Internal.h"
 
 #define DIO_BSRR_RESET_SHIFT 16u
 

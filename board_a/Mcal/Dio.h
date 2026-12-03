@@ -2,6 +2,7 @@
 #define DIO_H
 
 #include "Std_Types.h"
+#include "Dio_Cfg.h"
 
 typedef uint8_t Dio_ChannelType;
 typedef uint8_t Dio_LevelType;

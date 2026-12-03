@@ -1,4 +1,4 @@
-#include "Dio_Cfg.h"
+#include "Dio_Internal.h"
 
 const Dio_ChannelCfgType Dio_ChannelCfg[DIO_NUM_CHANNELS] =
 {
