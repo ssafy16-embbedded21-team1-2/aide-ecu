@@ -17,6 +17,11 @@ typedef enum
 static Os_TaskStateType	Os_TaskState[OS_NUM_TASKS];
 static TaskType			Os_RunningTask = OS_INVALID_TASK;
 
+#define OS_OVERRUN_COUNT_MAX	(0xFFFFU)
+
+static TickType	Os_TaskNextDue[OS_NUM_TASKS];
+static uint16_t	Os_TaskOverrunCount[OS_NUM_TASKS];
+
 StatusType IncrementCounter(CounterType CounterID)
 {
     StatusType status = E_OK;
@@ -47,8 +52,64 @@ StatusType GetCounterValue(CounterType CounterID, TickRefType Value)
     return status;
 }
 
+static void Os_AddOverrun(TaskType TaskID, uint32_t count)
+{
+    uint32_t sum = (uint32_t)Os_TaskOverrunCount[TaskID] + count;
+
+    Os_TaskOverrunCount[TaskID] =
+        (sum > OS_OVERRUN_COUNT_MAX) ? (uint16_t)OS_OVERRUN_COUNT_MAX : (uint16_t)sum;
+}
+
+/* Step 1: activate every task whose time has come (fixed timetable, D-030) */
+static void Os_ActivateDueTasks(TickType now)
+{
+    TaskType id;
+
+    for (id = 0U; id < OS_NUM_TASKS; id++) {
+        TickType period = Os_TaskCfg[id].PeriodTicks;
+
+        if ((int32_t)(now - Os_TaskNextDue[id]) >= 0) {
+            if (ActivateTask(id) != E_OK) {
+                Os_AddOverrun(id, 1U);              /* previous run not finished */
+            }
+            Os_TaskNextDue[id] += period;
+
+            if ((int32_t)(now - Os_TaskNextDue[id]) >= 0) {
+                /* still behind: skip missed periods, count them */
+                uint32_t skipped = ((now - Os_TaskNextDue[id]) / period) + 1U;
+
+                Os_TaskNextDue[id] += skipped * period;
+                Os_AddOverrun(id, skipped);
+            }
+        }
+    }
+}
+
+/* Step 2: run only the highest-priority READY task (index order), then return */
+static void Os_DispatchOne(void)
+{
+    TaskType id;
+
+    for (id = 0U; id < OS_NUM_TASKS; id++) {
+        if (Os_TaskState[id] == OS_TASK_READY) {
+            Os_TaskState[id] = OS_TASK_RUNNING;
+            Os_RunningTask   = id;
+
+            Os_TaskCfg[id].Entry();
+
+            /* clean up even if the body returned without TerminateTask (D-030) */
+            Os_TaskState[id] = OS_TASK_SUSPENDED;
+            Os_RunningTask   = OS_INVALID_TASK;
+            break;
+        }
+    }
+}
+
 void StartOS(AppModeType Mode)
 {
+    TickType now;
+    TaskType id;
+
     (void)Mode;
 
     if (SysTick_Config(SystemCoreClock / (OS_US_PER_SECOND / OS_SYSTICK_PERIOD_US)) != 0U) {
@@ -56,7 +117,15 @@ void StartOS(AppModeType Mode)
         }
     }
 
-    for (;;) {
+    (void)GetCounterValue(OsCounter_SysTick, &now);
+    for (id = 0U; id < OS_NUM_TASKS; id++) {
+        Os_TaskNextDue[id] = now + Os_TaskCfg[id].OffsetTicks;
+    }
+
+    for (;;) {                                      /* dispatcher loop */
+        (void)GetCounterValue(OsCounter_SysTick, &now);
+        Os_ActivateDueTasks(now);
+        Os_DispatchOne();
     }
 }
 
