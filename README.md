@@ -19,7 +19,10 @@ aide-ecu/
 │   ├── Service/    ← 통신: CAN 프레임 조립·송수신
 │   ├── EcuAbs/     ← 하드웨어 추상화: 모터, 센서
 │   └── Config/     ← 보드별 설정값
-├── common/         ← 두 보드가 같이 쓰는 코드 (CAN ID, 메시지 정의)
+├── common/         ← 두 보드가 같이 쓰는 코드 (CAN ID, 메시지 정의, Os·MCAL)
+│   ├── Common/     ← 공용 타입 (Std_Types.h)
+│   ├── Os/         ← 주기 태스크 스케줄러
+│   └── Mcal/       ← 마이컴 주변장치 드라이버 (Dio)
 ├── docs/           ← CAN 메시지 명세서 등
 ├── .gitignore
 └── README.md
@@ -29,7 +32,7 @@ aide-ecu/
 |---|---|---|
 | `board_a/` | 보드 A 담당자 | 보드 A 프로젝트 전체 (내부 구조는 `board_b/`와 동일하게 맞추기 제안) |
 | `board_b/` | 김보명 | 보드 B 프로젝트 전체 |
-| `common/` | 두 사람 공동 | CAN ID, 상태·고장 코드, 메시지 조립/해석 함수 |
+| `common/` | 두 사람 공동 | CAN ID, 상태·고장 코드, 메시지 조립/해석 함수, 공통 모듈 구현(`Common/` 공용 타입, `Os/`, `Mcal/`). 보드별 설정(`*_Cfg.h/.c`)과 태스크 본체는 각 보드 폴더에 둡니다 |
 | `docs/` | 두 사람 공동 | 명세서, 배선도 등 문서 |
 
 **계층 규칙:** 위층은 아래층 함수만 부르고, ST HAL은 `Service/`와 `EcuAbs/`에서만 직접 씁니다.
@@ -70,7 +73,16 @@ PJT-16 can_ids.h에 보드 B ID 임시값 추가
    `App/ Service/ EcuAbs/ Config/` 폴더를 추가합니다. (`.gitkeep`은 삭제해도 됩니다)
 4. `git status`로 `Debug/`가 보이지 않는지 확인한 뒤 내 폴더만 커밋·푸시하고 `main`으로 PR을 만듭니다.
 5. CubeIDE에서는 **File → Import → Existing Projects into Workspace**로 내 프로젝트만 가져오고,
-   `common/`은 프로젝트 속성의 Include Path에 추가합니다.
+   `common/`은 아래 6번처럼 연결합니다.
+6. `common/` 코드 연결 (CubeIDE, `common/`은 프로젝트 폴더 밖에 있어서 두 가지를 따로 합니다)
+   - **소스(.c가 있는 폴더 `Os`, `Mcal`)**: 프로젝트 우클릭 → New → Folder → **Advanced >>** →
+     Link to alternate location → `PARENT-1-PROJECT_LOC/common/Os` (Mcal도 같은 방법, 폴더 이름은 `Os`, `Mcal`).
+     절대 경로(`C:/...`)로 만들면 다른 PC에서 빌드가 안 되므로 `.project`에 `PARENT-1-PROJECT_LOC`로 저장됐는지 확인합니다.
+   - **헤더**: Properties → C/C++ Build → Settings → MCU GCC Compiler → Include paths에
+     `${ProjDirPath}/../common/Common`, `${ProjDirPath}/../common/Os`, `${ProjDirPath}/../common/Mcal`을 추가합니다 (Debug·Release 모두).
+   - **보드별 설정**: 각 보드 `Config/`에 `Os_Cfg.h/.c`, `Dio_Cfg.h/.c`를 둡니다. 공통 코드가 이 이름으로 설정을 찾습니다.
+   - 경로를 바꾼 뒤 처음 빌드는 **Project → Clean** 후에 합니다. (옛 makefile이 남아 `No rule to make target`이 날 수 있음)
+   - Project Explorer에서 링크 폴더 안으로 다른 폴더를 끌어 넣지 않습니다. 실제 파일이 `common/`으로 옮겨집니다.
 
 ## 매일 작업 흐름
 
