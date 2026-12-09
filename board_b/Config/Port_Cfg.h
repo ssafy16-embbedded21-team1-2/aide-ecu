@@ -1,0 +1,18 @@
+/*
+ * Port_Cfg.h
+ *
+ *  Created on: Dec 7, 2026
+ *      Author: SSAFY
+ */
+
+#ifndef PORT_CFG_H_
+#define PORT_CFG_H_
+
+/* Port pin IDs: index of Port_PinCfg[], contiguous from 0 */
+#define PortConf_PortPin_CanRx     ((Port_PinType)0u)   /* PB8 */
+#define PortConf_PortPin_CanTx     ((Port_PinType)1u)   /* PB9 */
+#define PortConf_PortPin_FanPwm    ((Port_PinType)2u)   /* PA8 */
+#define PortConf_PortPin_Hall      ((Port_PinType)3u)   /* PB6 */
+#define PORT_NUM_PINS              4u
+
+#endif /* PORT_CFG_H_ */
