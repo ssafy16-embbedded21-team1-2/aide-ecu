@@ -42,10 +42,10 @@
 								</option>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths.969896397" name="Include paths (-I)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths" useByScannerDiscovery="false" valueType="includePath">
 									<listOptionValue builtIn="false" value="../Core/Inc"/>
-									<listOptionValue builtIn="false" value="../Mcal"/>
+									<listOptionValue builtIn="false" value="${ProjDirPath}/../common/Mcal"/>
 									<listOptionValue builtIn="false" value="../Config"/>
-									<listOptionValue builtIn="false" value="../Common"/>
-									<listOptionValue builtIn="false" value="../Os"/>
+									<listOptionValue builtIn="false" value="${ProjDirPath}/../common/Common"/>
+									<listOptionValue builtIn="false" value="${ProjDirPath}/../common/Os"/>
 									<listOptionValue builtIn="false" value="../Rte"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32F1xx_HAL_Driver/Inc"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy"/>
@@ -125,10 +125,10 @@
 								</option>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths.724919012" name="Include paths (-I)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths" useByScannerDiscovery="false" valueType="includePath">
 									<listOptionValue builtIn="false" value="../Core/Inc"/>
-									<listOptionValue builtIn="false" value="../Mcal"/>
+									<listOptionValue builtIn="false" value="${ProjDirPath}/../common/Mcal"/>
 									<listOptionValue builtIn="false" value="../Config"/>
-									<listOptionValue builtIn="false" value="../Common"/>
-									<listOptionValue builtIn="false" value="../Os"/>
+									<listOptionValue builtIn="false" value="${ProjDirPath}/../common/Common"/>
+									<listOptionValue builtIn="false" value="${ProjDirPath}/../common/Os"/>
 									<listOptionValue builtIn="false" value="../Rte"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32F1xx_HAL_Driver/Inc"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy"/>
