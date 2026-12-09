@@ -9,7 +9,7 @@
 #define PORT_H_
 
 #include "Std_Types.h"
-#include "Port_Cfg.h"
+
 
 /* 핀 모드: 입력 4가지 + 출력 4가지 (F103 GPIO가 지원하는 전부) */
 typedef enum
@@ -32,6 +32,11 @@ typedef enum
     PORT_SPEED_2MHZ  = 2u,      /* MODE = 10 */
     PORT_SPEED_50MHZ = 3u       /* MODE = 11 */
 } Port_PinSpeedType;
+
+
+typedef uint8_t Port_PinType;   /* ① 추가 */
+#include "Port_Cfg.h"
+
 
 /* 내용은 Port_Internal.h에 있음 (위층에는 이름만 공개) */
 typedef struct Port_ConfigType_s Port_ConfigType;

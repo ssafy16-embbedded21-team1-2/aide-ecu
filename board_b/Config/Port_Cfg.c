@@ -8,4 +8,18 @@
 
 #include "Port_Internal.h"
 
-const Port_ConfigType Port_Config = { 0u };
+static const Port_PinConfigType Port_PinCfg[PORT_NUM_PINS] =
+{
+    [PortConf_PortPin_CanRx]  = { GPIOB, 8u, PORT_MODE_INPUT_PULLUP,   PORT_SPEED_INPUT },
+    [PortConf_PortPin_CanTx]  = { GPIOB, 9u, PORT_MODE_AF_PP,          PORT_SPEED_50MHZ },
+    [PortConf_PortPin_FanPwm] = { GPIOA, 8u, PORT_MODE_AF_OD,          PORT_SPEED_50MHZ },
+    [PortConf_PortPin_Hall]   = { GPIOB, 6u, PORT_MODE_INPUT_FLOATING, PORT_SPEED_INPUT },
+};
+
+const Port_ConfigType Port_Config =
+{
+    Port_PinCfg,                     /* pins      */
+    PORT_NUM_PINS,                   /* numPins   */
+    AFIO_MAPR_CAN_REMAP_REMAP2,      /* afioRemap : CAN -> PB8/PB9 */
+    AFIO_MAPR_SWJ_CFG_JTAGDISABLE    /* swjCfg    : JTAG off, SWD on */
+};
