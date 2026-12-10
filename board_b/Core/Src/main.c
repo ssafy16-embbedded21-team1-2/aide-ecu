@@ -92,6 +92,7 @@ int main(void)
   /* USER CODE BEGIN 2 */
   Port_Init(&Port_Config);
   Can_Init(&Can_Config);
+  (void)Can_SetControllerMode(CanConf_CanController_0, CAN_T_START);
   /* USER CODE END 2 */
 
   /* Infinite loop */
