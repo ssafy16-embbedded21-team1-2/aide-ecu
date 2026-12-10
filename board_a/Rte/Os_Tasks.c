@@ -1,5 +1,6 @@
 #include "Os.h"
 #include "Dio.h"
+#include "Cdd_Bmp280.h"
 
 #define TASK10MS_LED_TOGGLE_COUNT	(50U)
 
@@ -19,5 +20,6 @@ TASK(Task_10ms)
 
 TASK(Task_100ms)
 {
+	Cdd_Bmp280_MainFunction();
     (void)TerminateTask();
 }
