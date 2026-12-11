@@ -110,3 +110,23 @@ void Pwm_Init(const Pwm_ConfigType *ConfigPtr) {
 				cfg->timer->CR1 |= TIM_CR1_CEN;    /* 카운터 시작 */
 	}
 }
+
+void Pwm_SetDutyCycle(Pwm_ChannelType ChannelNumber, uint16_t DutyCycle)
+{
+	const Pwm_ChannelConfigType *cfg;
+
+	/* Init 전이거나 없는 채널이면 아무것도 안 함 */
+	if ((Pwm_CfgPtr == NULL) || (ChannelNumber >= Pwm_CfgPtr->numChannels))
+	{
+		return;
+	}
+
+	cfg = &Pwm_CfgPtr->channels[ChannelNumber];
+	if ((cfg->timer == NULL) || (cfg->channel < 1u) || (cfg->channel > 4u))
+	{
+		return;
+	}
+
+	/* CCR 버퍼(OC1PE)에 씀 → 지금 주기가 끝날 때 반영 */
+	*Pwm_GetCcr(cfg->timer, cfg->channel) = Pwm_DutyToCcr(cfg->period, DutyCycle);
+}
