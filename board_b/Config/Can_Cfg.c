@@ -9,8 +9,8 @@
 #include "Can_Internal.h"
 
 static const Can_IdType Can_RxIds[CAN_NUM_RX_IDS] = {
-    0x100u,   /* 보드 A → 냉각 명령 */
-    0x300u,   /* 진단 요청 */
+	    0x100u,   /* A_FAN_CMD (보드 A → 팬 명령) */
+	    0x300u,   /* A_THERMAL_STATUS (보드 A → 온도 상태) */
 };
 
 const Can_ConfigType Can_Config = {

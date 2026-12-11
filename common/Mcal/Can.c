@@ -8,8 +8,6 @@
 
 #include <stddef.h>
 #include "Can_Internal.h"
-#include <stddef.h>
-#include "Can_Internal.h"
 #include "CanIf_Cbk.h"
 
 #define CAN_FILTER_BANKS        14u    /* F103 bxCAN 필터 뱅크 수 */
