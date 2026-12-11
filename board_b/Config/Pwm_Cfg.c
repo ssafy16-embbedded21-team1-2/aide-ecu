@@ -6,6 +6,7 @@
  */
 
 
+#include <stddef.h>
 #include "Pwm_Internal.h"
 
-const Pwm_ConfigType Pwm_Config = { 0u };
+const Pwm_ConfigType Pwm_Config = { NULL, 0u };   /* 3단계에서 채널 표 연결 */
