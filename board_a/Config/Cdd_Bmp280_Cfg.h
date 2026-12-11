@@ -11,5 +11,6 @@
  * Note: HAL also waits up to 25 ms for the BUSY flag before every transfer (fixed inside HAL).
  */
 #define CDD_BMP280_I2C_TIMEOUT_MS       (2U)
+#define CDD_BMP280_BUSY_TIMEOUT_MS      (1U)
 
 #endif /* CDD_BMP280_CFG_H */

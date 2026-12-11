@@ -63,9 +63,28 @@ static volatile struct
     uint32_t ReadFail;
     uint32_t Setup;             /* successful sensor setups: 1 after boot */
     uint32_t LastHalError;      /* HAL_I2C_GetError() of the last failed transfer */
+    uint32_t BusyTimeout;       /* transfers not started: bus still busy after CDD_BMP280_BUSY_TIMEOUT_MS */
 } Cdd_Bmp280_Dbg;
 
+static uint8_t              Cdd_Bmp280_BusLocked = 0U;
+
 /* ---- I2C access (blocking HAL, 8-bit register address) ---- */
+
+static Std_ReturnType Cdd_Bmp280_WaitBusFree(void)
+{
+    const uint32_t start = HAL_GetTick();       /* TIM4 HAL tick [ms], same clock as HAL timeouts */
+
+    for (;;) {
+        if (__HAL_I2C_GET_FLAG(&hi2c1, I2C_FLAG_BUSY) == RESET) {
+            return E_OK;
+        }
+        if ((HAL_GetTick() - start) > CDD_BMP280_BUSY_TIMEOUT_MS) {
+            Cdd_Bmp280_BusLocked = 1U;
+            Cdd_Bmp280_Dbg.BusyTimeout++;
+            return E_NOT_OK;
+        }
+    }
+}
 
 /*
  * START, addr+W, Reg, repeated START, addr+R, Len bytes, STOP.
@@ -75,6 +94,10 @@ static volatile struct
 static Std_ReturnType Cdd_Bmp280_ReadRegs(uint8_t Reg, uint8_t *Data, uint16_t Len)
 {
     Std_ReturnType status = E_OK;
+
+    if (Cdd_Bmp280_WaitBusFree() != E_OK) {
+        return E_NOT_OK;                    /* HAL not called, LastHalError left as it was */
+    }
 
     if (HAL_I2C_Mem_Read(&hi2c1, (uint16_t)(CDD_BMP280_I2C_ADDR_7BIT << 1), Reg, I2C_MEMADD_SIZE_8BIT,
                          Data, Len, CDD_BMP280_I2C_TIMEOUT_MS) != HAL_OK) {
@@ -88,6 +111,10 @@ static Std_ReturnType Cdd_Bmp280_ReadRegs(uint8_t Reg, uint8_t *Data, uint16_t L
 static Std_ReturnType Cdd_Bmp280_WriteReg(uint8_t Reg, uint8_t Value)
 {
     Std_ReturnType status = E_OK;
+
+    if (Cdd_Bmp280_WaitBusFree() != E_OK) {
+        return E_NOT_OK;                    /* HAL not called, LastHalError left as it was */
+    }
 
     if (HAL_I2C_Mem_Write(&hi2c1, (uint16_t)(CDD_BMP280_I2C_ADDR_7BIT << 1), Reg, I2C_MEMADD_SIZE_8BIT,
                           &Value, 1U, CDD_BMP280_I2C_TIMEOUT_MS) != HAL_OK) {
@@ -203,6 +230,7 @@ void Cdd_Bmp280_Init(void)
 void Cdd_Bmp280_MainFunction(void)
 {
     Cdd_Bmp280_ReadResultType result;
+    Cdd_Bmp280_BusLocked = 0U;              /* per call: set again by WaitBusFree if the bus is locked */
 
     if (Cdd_Bmp280_State == CDD_BMP280_STATE_NOT_READY) {
         /* Setup only, no read in this call: the first conversion needs a few ms after setup,
