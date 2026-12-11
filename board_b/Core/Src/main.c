@@ -25,6 +25,7 @@
 /* USER CODE BEGIN Includes */
 #include "Port.h"
 #include "Can.h"
+#include "Pwm.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -117,6 +118,7 @@ int main(void)
       (void)Can_Write(CanConf_CanHardwareObject_Tx, &pdu);       /* 4번째 */
       HAL_Delay(2u);                  /* 4번째 도착 → FIFO 넘침 → FOVR0 = 1 */
   }
+  Pwm_Init(&Pwm_Config);
   uint32_t last10ms  = HAL_GetTick();
   uint32_t last100ms = HAL_GetTick();
   /* USER CODE END 2 */
