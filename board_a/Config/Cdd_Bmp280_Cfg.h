@@ -13,4 +13,14 @@
 #define CDD_BMP280_I2C_TIMEOUT_MS       (2U)
 #define CDD_BMP280_BUSY_TIMEOUT_MS      (1U)
 
+/*
+ * I2C1 pins for the bus clear by bit-banging (D-013: remap PB8 = SCL, PB9 = SDA).
+ * Must match board_a.ioc - CubeMX does not generate these names.
+ */
+#define CDD_BMP280_SCL_PORT             GPIOB
+#define CDD_BMP280_SCL_PIN              GPIO_PIN_8
+#define CDD_BMP280_SDA_PORT             GPIOB
+#define CDD_BMP280_SDA_PIN              GPIO_PIN_9
+#define CDD_BMP280_GPIO_CLK_ENABLE()    __HAL_RCC_GPIOB_CLK_ENABLE()
+
 #endif /* CDD_BMP280_CFG_H */

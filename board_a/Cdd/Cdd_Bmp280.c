@@ -28,6 +28,10 @@
 _Static_assert((BMP280_CTRL_MEAS_VALUE >> 5) == 1U, "2-byte temperature read needs osrs_t x1");
 _Static_assert(((BMP280_CONFIG_VALUE >> 2) & 0x7U) == 0U, "2-byte temperature read needs IIR filter off");
 
+/* Bus clear (I2C spec): a slave stopped inside a byte needs at most 8 data bits + ACK = 9 clocks */
+#define CDD_BMP280_BUS_CLEAR_MAX_PULSES     (9U)
+#define CDD_BMP280_BUS_CLEAR_HALF_US        (5U)    /* half SCL period [us] = 100 kHz, same as I2C1 */
+
 /* Raw adc_T in the data registers after a sensor reset (no conversion yet) */
 #define BMP280_ADC_T_RESET_VALUE    (0x80000L)
 
@@ -64,9 +68,83 @@ static volatile struct
     uint32_t Setup;             /* successful sensor setups: 1 after boot */
     uint32_t LastHalError;      /* HAL_I2C_GetError() of the last failed transfer */
     uint32_t BusyTimeout;       /* transfers not started: bus still busy after CDD_BMP280_BUSY_TIMEOUT_MS */
+    uint32_t LastSclPulses;     /* SCL clocks given by the last bus clear (0: SDA was already high) */
+    uint32_t SdaStuck;          /* bus clears that ended with SDA still low after 9 clocks */
 } Cdd_Bmp280_Dbg;
 
 static uint8_t              Cdd_Bmp280_BusLocked = 0U;
+
+/* ---- Bus clear by bit-banging (D-014, TS-003) ---- */
+
+/* Cycle counter for the us delays. DWT is a core resource: move this to Mcu/EcuM when another
+   module needs it (SEN-04 timing). The debugger may also set TRCENA; this makes it work without one. */
+static void Cdd_Bmp280_DwtInit(void)
+{
+    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+    DWT->CTRL        |= DWT_CTRL_CYCCNTENA_Msk;
+}
+
+/* Busy wait [us]. Unsigned difference, so a CYCCNT wrap (every ~59.6 s at 72 MHz, calc) is harmless */
+static void Cdd_Bmp280_DelayUs(uint32_t Us)
+{
+    const uint32_t start  = DWT->CYCCNT;
+    const uint32_t cycles = Us * (SystemCoreClock / 1000000U);
+
+    while ((DWT->CYCCNT - start) < cycles) {
+    }
+}
+
+/*
+ * Precondition: I2C1 is not driving the pins (before MX_I2C1_Init, or after HAL_I2C_DeInit).
+ * An MCU reset in the middle of a byte can leave the slave holding SDA low.
+ * Clock SCL until SDA is released (max 9), then send a STOP so every slave is back to idle.
+ * Takes at most about 0.1 ms (calc: 9 x 10 us + STOP 20 us). Pins end as output open-drain, both released.
+ */
+static void Cdd_Bmp280_ClearBusLines(void)
+{
+    GPIO_InitTypeDef gpio   = {0};
+    uint32_t         pulses = 0U;
+
+    CDD_BMP280_GPIO_CLK_ENABLE();
+
+    /* Release both lines (ODR = 1) before switching to output: ODR is 0 after reset and after
+       HAL_GPIO_DeInit, and open-drain output with ODR = 0 would pull the line low at once. */
+    HAL_GPIO_WritePin(CDD_BMP280_SCL_PORT, CDD_BMP280_SCL_PIN, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(CDD_BMP280_SDA_PORT, CDD_BMP280_SDA_PIN, GPIO_PIN_SET);
+    gpio.Mode  = GPIO_MODE_OUTPUT_OD;
+    gpio.Pull  = GPIO_NOPULL;                       /* pull-ups are on the sensor module */
+    gpio.Speed = GPIO_SPEED_FREQ_HIGH;
+    gpio.Pin   = CDD_BMP280_SCL_PIN;
+    HAL_GPIO_Init(CDD_BMP280_SCL_PORT, &gpio);
+    gpio.Pin   = CDD_BMP280_SDA_PIN;
+    HAL_GPIO_Init(CDD_BMP280_SDA_PORT, &gpio);
+    Cdd_Bmp280_DelayUs(CDD_BMP280_BUS_CLEAR_HALF_US);
+
+    /* IDR reads the real pin level in output mode too. BMP280 does not stretch the clock,
+       so SCL is not read back (a stretching slave would need that). */
+    while ((HAL_GPIO_ReadPin(CDD_BMP280_SDA_PORT, CDD_BMP280_SDA_PIN) == GPIO_PIN_RESET) &&
+           (pulses < CDD_BMP280_BUS_CLEAR_MAX_PULSES)) {
+        HAL_GPIO_WritePin(CDD_BMP280_SCL_PORT, CDD_BMP280_SCL_PIN, GPIO_PIN_RESET);
+        Cdd_Bmp280_DelayUs(CDD_BMP280_BUS_CLEAR_HALF_US);
+        HAL_GPIO_WritePin(CDD_BMP280_SCL_PORT, CDD_BMP280_SCL_PIN, GPIO_PIN_SET);
+        Cdd_Bmp280_DelayUs(CDD_BMP280_BUS_CLEAR_HALF_US);
+        pulses++;
+    }
+    Cdd_Bmp280_Dbg.LastSclPulses = pulses;
+    if (HAL_GPIO_ReadPin(CDD_BMP280_SDA_PORT, CDD_BMP280_SDA_PIN) == GPIO_PIN_RESET) {
+        Cdd_Bmp280_Dbg.SdaStuck++;                  /* still try the STOP below */
+    }
+
+    /* STOP = SDA rising while SCL is high. SDA may only change while SCL is low, so: */
+    HAL_GPIO_WritePin(CDD_BMP280_SCL_PORT, CDD_BMP280_SCL_PIN, GPIO_PIN_RESET);
+    Cdd_Bmp280_DelayUs(CDD_BMP280_BUS_CLEAR_HALF_US);
+    HAL_GPIO_WritePin(CDD_BMP280_SDA_PORT, CDD_BMP280_SDA_PIN, GPIO_PIN_RESET);
+    Cdd_Bmp280_DelayUs(CDD_BMP280_BUS_CLEAR_HALF_US);
+    HAL_GPIO_WritePin(CDD_BMP280_SCL_PORT, CDD_BMP280_SCL_PIN, GPIO_PIN_SET);
+    Cdd_Bmp280_DelayUs(CDD_BMP280_BUS_CLEAR_HALF_US);
+    HAL_GPIO_WritePin(CDD_BMP280_SDA_PORT, CDD_BMP280_SDA_PIN, GPIO_PIN_SET);
+    Cdd_Bmp280_DelayUs(CDD_BMP280_BUS_CLEAR_HALF_US);
+}
 
 /* ---- I2C access (blocking HAL, 8-bit register address) ---- */
 
@@ -222,7 +300,9 @@ static Cdd_Bmp280_ReadResultType Cdd_Bmp280_ReadTemperature(void)
 
 void Cdd_Bmp280_Init(void)
 {
-    MX_I2C1_Init();                     /* registers + MSP (PB8/PB9 AF open-drain, I2C1 remap), no bus traffic */
+    Cdd_Bmp280_DwtInit();
+    Cdd_Bmp280_ClearBusLines();         /* TS-003: a slave may still hold SDA from before the reset */
+    MX_I2C1_Init();                     /* registers + MSP: PB8/PB9 back to AF open-drain, I2C1 remap */
     Cdd_Bmp280_State      = CDD_BMP280_STATE_NOT_READY;
     Cdd_Bmp280_TempStatus = E_NOT_OK;
 }

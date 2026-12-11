@@ -10,7 +10,8 @@
 
 #include "Std_Types.h"
 
-/* Init: I2C1 peripheral only, no bus traffic. Sensor setup runs in the first MainFunction call. */
+/* Init: I2C bus clear (bit-banged, about 0.1 ms) + I2C1 peripheral. No sensor access:
+   sensor setup runs in the first MainFunction call. */
 void           Cdd_Bmp280_Init(void);
 
 /* Periodic job (BSW main function), task context only: sensor setup or one temperature read */
