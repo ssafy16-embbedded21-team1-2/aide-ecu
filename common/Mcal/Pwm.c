@@ -10,6 +10,12 @@
 
 #define PWM_DUTY_SHIFT   15u      /* 0x8000 = 2^15 = 100 % */
 
+/* 출력 비교 모드 (RM0008 TIMx_CCMR1 OC1M) */
+#define PWM_OCM_FROZEN          (0u)                                    /* 000 */
+#define PWM_OCM_FORCE_INACTIVE  (TIM_CCMR1_OC1M_2)                      /* 100 */
+#define PWM_OCM_FORCE_ACTIVE    (TIM_CCMR1_OC1M_2 | TIM_CCMR1_OC1M_0)   /* 101 */
+#define PWM_OCM_PWM1            (TIM_CCMR1_OC1M_2 | TIM_CCMR1_OC1M_1)   /* 110 */
+
 static const Pwm_ConfigType *Pwm_CfgPtr = NULL; /* Init 이후 다른 API가 설정 표를 찾을 때 사용 */
 
 /* 타이머마다 클럭 비트와 버스가 달라서 한곳에 모음 */
@@ -46,6 +52,38 @@ static uint32_t Pwm_DutyToCcr(Pwm_PeriodType period, uint16_t duty) {
 		duty = PWM_DUTY_100_PERCENT;
 	}
 	return ((uint32_t) period * duty) >> PWM_DUTY_SHIFT;
+}
+/* 채널 번호 검사를 한곳에서: Init 전, 범위 밖, 잘못된 설정이면 NULL */
+static const Pwm_ChannelConfigType *Pwm_GetChannel(Pwm_ChannelType ChannelNumber)
+{
+	const Pwm_ChannelConfigType *cfg;
+
+	if ((Pwm_CfgPtr == NULL) || (ChannelNumber >= Pwm_CfgPtr->numChannels))
+	{
+		return NULL;
+	}
+	cfg = &Pwm_CfgPtr->channels[ChannelNumber];
+	if ((cfg->timer == NULL) || (cfg->channel < 1u) || (cfg->channel > 4u))
+	{
+		return NULL;
+	}
+	return cfg;
+}
+
+/* 채널 1·2 = CCMR1, 3·4 = CCMR2. shift = 그 안의 위치 (0 또는 8) */
+static volatile uint32_t *Pwm_GetCcmr(TIM_TypeDef *tim, uint8_t channel, uint32_t *shift)
+{
+	*shift = ((uint32_t)(channel - 1u) & 1u) * 8u;
+	return (channel <= 2u) ? &tim->CCMR1 : &tim->CCMR2;
+}
+
+/* 해당 채널의 출력 모드(OCxM)만 바꿈. 다른 비트(프리로드 등)는 그대로 */
+static void Pwm_SetOcMode(const Pwm_ChannelConfigType *cfg, uint32_t mode)
+{
+	uint32_t shift;
+	volatile uint32_t *ccmr = Pwm_GetCcmr(cfg->timer, cfg->channel, &shift);
+
+	*ccmr = (*ccmr & ~(TIM_CCMR1_OC1M << shift)) | (mode << shift);
 }
 
 void Pwm_Init(const Pwm_ConfigType *ConfigPtr) {
@@ -113,20 +151,66 @@ void Pwm_Init(const Pwm_ConfigType *ConfigPtr) {
 
 void Pwm_SetDutyCycle(Pwm_ChannelType ChannelNumber, uint16_t DutyCycle)
 {
-	const Pwm_ChannelConfigType *cfg;
+	const Pwm_ChannelConfigType *cfg = Pwm_GetChannel(ChannelNumber);
+	uint32_t shift;
+	uint32_t mode;
 
-	/* Init 전이거나 없는 채널이면 아무것도 안 함 */
-	if ((Pwm_CfgPtr == NULL) || (ChannelNumber >= Pwm_CfgPtr->numChannels))
+	if (cfg == NULL)
 	{
 		return;
 	}
 
-	cfg = &Pwm_CfgPtr->channels[ChannelNumber];
-	if ((cfg->timer == NULL) || (cfg->channel < 1u) || (cfg->channel > 4u))
-	{
-		return;
-	}
-
-	/* CCR 버퍼(OC1PE)에 씀 → 지금 주기가 끝날 때 반영 */
 	*Pwm_GetCcr(cfg->timer, cfg->channel) = Pwm_DutyToCcr(cfg->period, DutyCycle);
+
+	/* Idle(강제 모드)이었다면 frozen을 거쳐 PWM으로: 그래야 OCREF가 즉시 갱신됨 (RM0008 OC1M 주의) */
+	mode = (*Pwm_GetCcmr(cfg->timer, cfg->channel, &shift) >> shift) & TIM_CCMR1_OC1M;
+	if (mode != PWM_OCM_PWM1)
+	{
+		Pwm_SetOcMode(cfg, PWM_OCM_FROZEN);
+		Pwm_SetOcMode(cfg, PWM_OCM_PWM1);
+	}
 }
+
+void Pwm_SetOutputToIdle(Pwm_ChannelType ChannelNumber)
+{
+	const Pwm_ChannelConfigType *cfg = Pwm_GetChannel(ChannelNumber);
+
+	if (cfg == NULL)
+	{
+		return;
+	}
+
+	/* Idle 레벨이 유효 레벨과 같으면 강제 활성, 다르면 강제 비활성 → 즉시 반영 */
+	Pwm_SetOcMode(cfg, (cfg->idleState == cfg->polarity) ? PWM_OCM_FORCE_ACTIVE
+	                                                     : PWM_OCM_FORCE_INACTIVE);
+}
+
+Pwm_OutputStateType Pwm_GetOutputState(Pwm_ChannelType ChannelNumber)
+{
+	const Pwm_ChannelConfigType *cfg = Pwm_GetChannel(ChannelNumber);
+	uint32_t shift;
+	uint32_t mode;
+	uint32_t active;
+
+	if (cfg == NULL)
+	{
+		return PWM_LOW;
+	}
+
+	mode = (*Pwm_GetCcmr(cfg->timer, cfg->channel, &shift) >> shift) & TIM_CCMR1_OC1M;
+
+	if (mode == PWM_OCM_FORCE_ACTIVE)        { active = 1u; }
+	else if (mode == PWM_OCM_FORCE_INACTIVE) { active = 0u; }
+	else  /* PWM 모드 1: CNT < CCR 동안 유효 */
+	{
+		active = (cfg->timer->CNT < *Pwm_GetCcr(cfg->timer, cfg->channel)) ? 1u : 0u;
+	}
+
+	/* 유효면 극성 레벨, 아니면 반대 레벨 */
+	if (active != 0u)
+	{
+		return cfg->polarity;
+	}
+	return (cfg->polarity == PWM_HIGH) ? PWM_LOW : PWM_HIGH;
+}
+
