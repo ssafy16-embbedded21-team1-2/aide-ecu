@@ -66,7 +66,8 @@ Std_ReturnType CanIf_Transmit(PduIdType TxPduId, const PduInfoType *PduInfoPtr)
     /* Can_Write는 메일박스로 바로 복사하므로 호출 뒤 버퍼를 바꿔도 됨 */
     return (Can_Write(CanConf_CanHardwareObject_Tx, &canPdu) == CAN_OK) ? E_OK : E_NOT_OK;
 }
-
+/* TODO: 같은 주기에 PDU 2개를 보내면 앞 PDU의 송신 완료가 사라짐 (12/16 루프백 시험에서 발견).
+ *       Can_TxPduHandle[mb] 덮어쓰기 의심. 진단 응답(0x640) 추가 전에 확인할 것 */
 void CanIf_TxConfirmation(PduIdType CanTxPduId)
 {
     if (CanTxPduId < PDU_NUM_TX)
