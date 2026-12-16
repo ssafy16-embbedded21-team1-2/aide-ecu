@@ -26,6 +26,7 @@
 #include "Port.h"
 #include "Can.h"
 #include "Pwm.h"
+#include "Com.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -94,6 +95,8 @@ int main(void)
   Port_Init(&Port_Config);
   Can_Init(&Can_Config);
   Pwm_Init(&Pwm_Config);
+  Com_Init();
+
   (void)Can_SetControllerMode(CanConf_CanController_0, CAN_T_START);   /* last: join the bus */
 
   uint32_t last10ms = HAL_GetTick();
@@ -111,10 +114,12 @@ int main(void)
 	     /* 10 ms 태스크 흉내 (OS가 붙으면 Os_Tasks.c로 옮김) */
 	     if ((now - last10ms) >= 10u)
 	     {
-	         last10ms += 10u;
-	         Can_MainFunction_Write();
-	         Can_MainFunction_Read();
-	         Can_MainFunction_BusOff();
+	    	 /* 10 ms 블록 안: 읽기 → (3단계에서 SWC 자리) → 쓰기 */
+	    	 last10ms += 10u;
+	    	 Can_MainFunction_Read();
+	    	 Com_MainFunctionTx();
+	    	 Can_MainFunction_Write();
+	    	 Can_MainFunction_BusOff();
 	     }
 	   }
 	   /* USER CODE END 3 */
