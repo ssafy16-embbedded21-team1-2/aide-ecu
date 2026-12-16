@@ -26,6 +26,8 @@
 #include "Port.h"
 #include "Can.h"
 #include "Pwm.h"
+#include "Icu.h"
+#include "IoHwAb_Fan.h"
 #include "Com.h"
 #include "FanCtrl.h"
 #include "Os.h"
@@ -98,6 +100,8 @@ int main(void)
   Port_Init(&Port_Config);
   Can_Init(&Can_Config);
   Pwm_Init(&Pwm_Config);
+  Icu_Init(&Icu_Config);
+  IoHwAb_FanInit();     /* rpm 측정 시작 */
   Com_Init();
   FanCtrl_Init();
   (void)Can_SetControllerMode(CanConf_CanController_0, CAN_T_START);   /* last: join the bus */
