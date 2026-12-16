@@ -25,6 +25,7 @@
 /* USER CODE BEGIN Includes */
 #include "Port.h"
 #include "Can.h"
+#include "Pwm.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -54,6 +55,15 @@ static const Can_IdType CanTest_Ids[3] = {0x100u, 0x300u, 0x200u};
 static uint8_t          CanTest_IdIdx  = 0u;
 volatile uint32_t       CanTest_TxCount[3] = {0u, 0u, 0u};   /* ID별 송신 성공 수 */
 
+volatile uint16_t PwmTest_Duty = 0x0000u;
+volatile uint8_t  PwmTest_Cmd  = 0u;              /* 1 = Idle, 2 = 현재 듀티 다시 적용 */
+volatile Pwm_OutputStateType PwmTest_State;       /* GetOutputState 결과 */
+
+/* 7-1 시험: 3초마다 다음 단계 */
+static const uint16_t PwmTest_Profile[] = { 0x0000u, 0x4000u, 0x6000u, 0x8000u, 0x3333u, 0x0000u };
+#define PWM_TEST_STEPS   (sizeof(PwmTest_Profile) / sizeof(PwmTest_Profile[0]))
+volatile uint8_t PwmTest_Auto = 0u;    /* 1 = 자동 순서, 0 = 디버거로 직접 (6-2 방식) */
+volatile uint8_t PwmTest_Step = 0u;    /* 지금 몇 번째 단계인지 */
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -117,6 +127,7 @@ int main(void)
       (void)Can_Write(CanConf_CanHardwareObject_Tx, &pdu);       /* 4번째 */
       HAL_Delay(2u);                  /* 4번째 도착 → FIFO 넘침 → FOVR0 = 1 */
   }
+  Pwm_Init(&Pwm_Config);
   uint32_t last10ms  = HAL_GetTick();
   uint32_t last100ms = HAL_GetTick();
   /* USER CODE END 2 */
@@ -133,10 +144,43 @@ int main(void)
 	     /* 10 ms 태스크 흉내 (OS가 붙으면 Os_Tasks.c로 옮김) */
 	     if ((now - last10ms) >= 10u)
 	     {
+	         static uint16_t applied   = 0xFFFFu;
+	         static uint16_t stepTicks = 0u;
+
 	         last10ms += 10u;
 	         Can_MainFunction_Write();
 	         Can_MainFunction_Read();
 	         Can_MainFunction_BusOff();
+
+	         /* Pwm 시험 */
+	         if (PwmTest_Auto != 0u)
+	         {
+	             if (++stepTicks >= 300u)             /* 300 × 10 ms = 3초 */
+	             {
+	                 stepTicks = 0u;
+	                 PwmTest_Step = (uint8_t)((PwmTest_Step + 1u) % PWM_TEST_STEPS);
+	             }
+	             PwmTest_Duty = PwmTest_Profile[PwmTest_Step];
+	         }
+
+	         if (PwmTest_Duty != applied)
+	         {
+	             applied = PwmTest_Duty;
+	             Pwm_SetDutyCycle(PwmConf_PwmChannel_Fan, applied);
+	         }
+
+	         if (PwmTest_Cmd == 1u)
+	         {
+	             Pwm_SetOutputToIdle(PwmConf_PwmChannel_Fan);
+	             PwmTest_Cmd = 0u;
+	         }
+	         else if (PwmTest_Cmd == 2u)
+	         {
+	             Pwm_SetDutyCycle(PwmConf_PwmChannel_Fan, PwmTest_Duty);
+	             PwmTest_Cmd = 0u;
+	         }
+
+	         PwmTest_State = Pwm_GetOutputState(PwmConf_PwmChannel_Fan);
 	     }
 
 	     /* 100 ms마다 송신: ID를 0x100 → 0x300 → 0x200 순서로 */
