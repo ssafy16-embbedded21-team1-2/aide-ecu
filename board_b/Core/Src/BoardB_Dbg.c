@@ -4,6 +4,8 @@
 #include "Can.h"
 #include "Com.h"
 #include "FanCtrl.h"
+#include "Icu.h"
+#include "IoHwAb_Fan.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -26,14 +28,17 @@ static uint32_t Log_Now(void)
 
 static void Log_Status(const char *tag)
 {
-    char                buf[128];
+    char                buf[160];
     Can_ErrorStatusType err = {0};
 
     (void)Can_GetErrorStatus(CanConf_CanController_0, &err);
     (void)snprintf(buf, sizeof(buf),
-                   "[%6lu] %-6s st=%u duty=%3u fault=0x%02X inv=%lu | tx=%lu conf=%lu fail=%lu | tec=%u rec=%u\r\n",
+                   "[%6lu] %-6s st=%u duty=%3u rpm=%5u per=%7luus rej=%lu fault=0x%02X inv=%lu | tx=%lu conf=%lu fail=%lu | tec=%u rec=%u\r\n",
                    (unsigned long)Log_Now(), tag,
-                   (unsigned)FanCtrl_State, (unsigned)FanCtrl_AppliedDuty, (unsigned)FanCtrl_FaultFlags,
+                   (unsigned)FanCtrl_State, (unsigned)FanCtrl_AppliedDuty,
+                   (unsigned)IoHwAb_FanPeekRpm(), (unsigned long)Icu_GetTimeElapsed(IcuConf_IcuChannel_Hall),
+                   (unsigned long)Icu_GetRejectedEdges(IcuConf_IcuChannel_Hall),
+                   (unsigned)FanCtrl_FaultFlags,
                    (unsigned long)FanCtrl_InvalidCmdCount,
                    (unsigned long)Com_TxOkCount, (unsigned long)Com_TxConfCount, (unsigned long)Com_TxFailCount,
                    (unsigned)err.tec, (unsigned)err.rec);

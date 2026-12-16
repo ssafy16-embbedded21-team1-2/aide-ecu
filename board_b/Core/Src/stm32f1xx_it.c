@@ -23,6 +23,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "Os.h"
+#include "Icu.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -229,5 +230,8 @@ void EXTI15_10_IRQHandler(void)
 }
 
 /* USER CODE BEGIN 1 */
-
+void TIM4_IRQHandler(void)
+{
+    Icu_Isr(IcuConf_IcuChannel_Hall);
+}
 /* USER CODE END 1 */
