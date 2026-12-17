@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include "Cdd_Bmp280.h"
 #include "Os.h"
+#include "Port.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -116,6 +117,7 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
   Dbg_PrintClocks();
+  Port_Init(&Port_Config);
   Cdd_Bmp280_Init();
   StartOS(OSDEFAULTAPPMODE);
   /* USER CODE END 2 */
