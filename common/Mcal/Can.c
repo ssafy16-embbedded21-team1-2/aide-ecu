@@ -161,9 +161,32 @@ Can_ReturnType Can_SetControllerMode(uint8_t Controller, Can_StateTransitionType
     return CAN_OK;
 }
 
+/* 메일박스 하나의 송신 완료(RQCP)를 처리하고, 성공(TXOK)이면 CanIf에 알린다.
+ * 같은 메일박스에 다시 TXRQ를 쓰면 하드웨어가 그 메일박스의 RQCP·TXOK를 지우므로(RM0008),
+ * 완료를 확인하기 전에 재사용하면 송신 완료 알림이 사라진다 → Can_Write에서도 재사용 전에 부른다. */
+static void Can_ConfirmMailbox(uint32_t mb, uint32_t tsr)
+{
+    uint32_t rqcp = CAN_TSR_RQCP0 << (mb * 8u);
+    uint32_t txok = CAN_TSR_TXOK0 << (mb * 8u);
+
+    if ((tsr & rqcp) != 0u)
+    {
+        /* RQCP에 1을 쓰면 RQCP·TXOK·ALST·TERR이 함께 지워짐 */
+        CAN1->TSR = rqcp;
+
+        if ((tsr & txok) != 0u)
+        {
+            CanIf_TxConfirmation(Can_TxPduHandle[mb]);
+        }
+        /* TXOK = 0 (실패): 지금은 알리지 않음 → 6단계 에러 처리에서 다룸 */
+    }
+}
+
 Can_ReturnType Can_Write(Can_HwHandleType Hth, const Can_PduType *PduInfo)
 {
     uint32_t mb;
+    uint32_t k;
+    uint32_t tsr;
     uint8_t  data[CAN_MAX_DLC] = {0u};
     uint8_t  i;
 
@@ -178,12 +201,27 @@ Can_ReturnType Can_Write(Can_HwHandleType Hth, const Can_PduType *PduInfo)
         return CAN_NOT_OK;
     }
 
-    /* 2. 빈 메일박스 찾기 */
-    if ((CAN1->TSR & CAN_TSR_TME) == 0u)
+    /* 2. 빈 메일박스 찾기: 완료 처리가 끝난 메일박스(TME = 1, RQCP = 0)를 먼저 고른다 */
+    tsr = CAN1->TSR;
+    if ((tsr & CAN_TSR_TME) == 0u)
     {
         return CAN_BUSY;              /* 3개 모두 송신 대기 중 */
     }
-    mb = (CAN1->TSR & CAN_TSR_CODE) >> CAN_TSR_CODE_Pos;
+    mb = CAN_TX_MAILBOXES;
+    for (k = 0u; k < CAN_TX_MAILBOXES; k++)
+    {
+        if (((tsr & (CAN_TSR_TME0 << k)) != 0u) && ((tsr & (CAN_TSR_RQCP0 << (k * 8u))) == 0u))
+        {
+            mb = k;
+            break;
+        }
+    }
+    if (mb == CAN_TX_MAILBOXES)
+    {
+        /* 빈 메일박스가 모두 완료 처리 전 → 하나를 골라 완료를 먼저 알리고 재사용 */
+        mb = (tsr & CAN_TSR_CODE) >> CAN_TSR_CODE_Pos;
+        Can_ConfirmMailbox(mb, tsr);
+    }
 
     /* 3. 데이터 준비 (길이 밖은 0) */
     for (i = 0u; i < PduInfo->length; i++)
@@ -212,27 +250,12 @@ void Can_MainFunction_Write(void)
 {
     uint32_t mb;
     uint32_t tsr;
-    uint32_t rqcp;
-    uint32_t txok;
 
     tsr = CAN1->TSR;    /* 한 번만 읽어서 세 메일박스를 같은 시점 기준으로 판단 */
 
     for (mb = 0u; mb < CAN_TX_MAILBOXES; mb++)
     {
-        rqcp = CAN_TSR_RQCP0 << (mb * 8u);
-        txok = CAN_TSR_TXOK0 << (mb * 8u);
-
-        if ((tsr & rqcp) != 0u)
-        {
-            /* RQCP에 1을 쓰면 RQCP·TXOK·ALST·TERR이 함께 지워짐 */
-            CAN1->TSR = rqcp;
-
-            if ((tsr & txok) != 0u)
-            {
-                CanIf_TxConfirmation(Can_TxPduHandle[mb]);
-            }
-            /* TXOK = 0 (실패): 지금은 알리지 않음 → 6단계 에러 처리에서 다룸 */
-        }
+        Can_ConfirmMailbox(mb, tsr);
     }
 }
 
