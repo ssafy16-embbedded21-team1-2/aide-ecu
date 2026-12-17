@@ -19,4 +19,25 @@ typedef struct
     AmbientTempStatusType Status;
 } AmbientTempType;
 
+/* a_state and thermal_state: same numbers as A_THERMAL_STATUS byte 5 in the CAN matrix */
+typedef uint8_t AStateType;
+#define A_STATE_INIT                ((AStateType)0U)
+#define A_STATE_NORMAL              ((AStateType)1U)
+#define A_STATE_FAILSAFE            ((AStateType)2U)
+#define A_STATE_TEST                ((AStateType)3U)                /* reserved, never entered yet */
+
+typedef uint8_t ThermalStateType;
+#define THERMAL_STATE_NORMAL        ((ThermalStateType)0U)
+#define THERMAL_STATE_WARNING       ((ThermalStateType)1U)
+#define THERMAL_STATE_OVERHEAT      ((ThermalStateType)2U)
+#define THERMAL_STATE_UNKNOWN       ((ThermalStateType)3U)          /* no trusted temperature */
+
+/* Duty and states travel as one element, so both CAN messages show the same period */
+typedef struct
+{
+    uint8_t          DutyTargetPct;         /* [%] 0..100 */
+    AStateType       AState;
+    ThermalStateType ThermalState;
+} ThermalStatusType;
+
 #endif /* RTE_TYPE_H */
