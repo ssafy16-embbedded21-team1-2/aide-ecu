@@ -2,6 +2,7 @@
 #include "Rte_TempSensor.h"
 #include "Rte_ThermalCtrl.h"
 #include "IoHwAb.h"
+#include "Com.h"
 
 /* Hand-written RTE (in AUTOSAR this file is generated). Both sides of each port run in
    Task_100ms and the OS is non-preemptive, so the buffer needs no protection.
@@ -37,12 +38,34 @@ Std_ReturnType Rte_Read_RpAmbientTemp_Value(AmbientTempType *Data)
     return status;
 }
 
+/* a_state in bit 0~3, thermal_state in bit 4~7 (A_THERMAL_STATUS byte 5). Com handles whole bytes only. */
+#define RTE_THERMAL_STATE_SHIFT     (4U)
+
+/*
+ * Signal mapping of PpThermalStatus to Com (in AUTOSAR the generated Rte_Write does this).
+ * Both messages are filled here in one go, so they always carry the same period. The temperature
+ * is the one ThermalCtrl just used: TempSensor runs before it in Task_100ms.
+ * fault_flags is not written yet and stays 0.
+ */
+static void Rte_SendThermalStatus(const ThermalStatusType *Data)
+{
+    const uint16_t temp   = (uint16_t)Rte_AmbientTemp.ValueDeciDegC;    /* two's complement, 0x7FFF = invalid */
+    const uint8_t  states = (uint8_t)(Data->AState | (Data->ThermalState << RTE_THERMAL_STATE_SHIFT));
+
+    (void)Com_SendSignal(ComConf_ComSignal_CmdDutyTarget, &Data->DutyTargetPct);
+
+    (void)Com_SendSignal(ComConf_ComSignal_TempAmbient, &temp);
+    (void)Com_SendSignal(ComConf_ComSignal_StatusDutyTarget, &Data->DutyTargetPct);
+    (void)Com_SendSignal(ComConf_ComSignal_States, &states);
+}
+
 Std_ReturnType Rte_Write_PpThermalStatus_Value(const ThermalStatusType *Data)
 {
     Std_ReturnType status = E_NOT_OK;
 
     if (Data != NULL) {
         Rte_ThermalStatus = *Data;
+        Rte_SendThermalStatus(Data);
         status = E_OK;
     }
     return status;

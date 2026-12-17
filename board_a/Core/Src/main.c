@@ -24,9 +24,11 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include "Port.h"
+#include "Can.h"
+#include "Com.h"
 #include "Cdd_Bmp280.h"
 #include "Os.h"
-#include "Port.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -47,6 +49,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+volatile uint8_t Dbg_CanStartResult;    /* debugger only: 0 = CAN_OK */
 
 /* USER CODE END PV */
 
@@ -118,7 +121,12 @@ int main(void)
   /* USER CODE BEGIN 2 */
   Dbg_PrintClocks();
   Port_Init(&Port_Config);
+  Can_Init(&Can_Config);
+  Com_Init();
   Cdd_Bmp280_Init();
+  /* Last: join the bus. Not OK means RX was not recessive in time; the controller
+     still joins by itself as soon as it is, so the board keeps running. */
+  Dbg_CanStartResult = (uint8_t)Can_SetControllerMode(CanConf_CanController_0, CAN_T_START);
   StartOS(OSDEFAULTAPPMODE);
   /* USER CODE END 2 */
 
