@@ -4,6 +4,7 @@
 #include "Can.h"
 #include "Com.h"
 #include "FanCtrl.h"
+#include "Dcm.h"
 #include "Icu.h"
 #include "IoHwAb_Fan.h"
 #include <stdio.h>
@@ -46,7 +47,8 @@ static void Log_Status(const char *tag)
 }
 
 static uint8_t Log_LastState = 0xFFu;
-static uint8_t Log_LastFault = 0xFFu;          /* 추가 */
+static uint8_t Log_LastFault = 0xFFu;
+static uint32_t Log_LastDiagRx = 0u;          /* 추가 */
 static uint8_t Log_Count100ms = 0u;
 #endif
 
@@ -113,6 +115,16 @@ void BoardB_Dbg_MainFunction10ms(void)
         Log_LastState = FanCtrl_State;
         Log_LastFault = FanCtrl_FaultFlags;                                           /* 추가 */
         Log_Status("CHANGE");
+    }
+    if (Dcm_RxCount != Log_LastDiagRx)
+    {
+        char buf[96];
+        Log_LastDiagRx = Dcm_RxCount;
+        (void)snprintf(buf, sizeof(buf), "[%6lu] DIAG   item=0x%02X result=%u | rx=%lu txok=%lu conf=%lu drop=%lu\r\n",
+                       (unsigned long)Log_Now(), (unsigned)Dcm_LastItem, (unsigned)Dcm_LastResult,
+                       (unsigned long)Dcm_RxCount, (unsigned long)Dcm_TxOkCount,
+                       (unsigned long)Dcm_TxConfCount, (unsigned long)Dcm_DropCount);
+        Log_Write(buf);
     }
 #endif
 }
