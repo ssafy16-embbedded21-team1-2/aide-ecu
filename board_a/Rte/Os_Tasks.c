@@ -2,6 +2,7 @@
 #include "Dio.h"
 #include "Cdd_Bmp280.h"
 #include "Rte_TempSensor.h"
+#include "Rte_ThermalCtrl.h"
 
 #define TASK10MS_LED_TOGGLE_COUNT	(50U)
 
@@ -22,7 +23,8 @@ TASK(Task_10ms)
 TASK(Task_100ms)
 {
     TempSensor_Run100ms();          /* uses the value read at the end of the last period */
-    /* ThermalCtrl, Com transmission and FanMonitor go here */
+    ThermalCtrl_Run100ms();         /* after TempSensor: uses the temperature of this period */
+    /* Com transmission and FanMonitor go here */
     Cdd_Bmp280_MainFunction();      /* I2C last: its varying time must not delay the CAN transmission */
     (void)TerminateTask();
 }
