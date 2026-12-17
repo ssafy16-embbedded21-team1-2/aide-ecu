@@ -24,6 +24,14 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "Port.h"
+#include "Can.h"
+#include "Pwm.h"
+#include "Icu.h"
+#include "IoHwAb_Fan.h"
+#include "Com.h"
+#include "FanCtrl.h"
+#include "Os.h"
+#include "BoardB_Dbg.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -90,6 +98,16 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
   Port_Init(&Port_Config);
+  Can_Init(&Can_Config);
+  Pwm_Init(&Pwm_Config);
+  Icu_Init(&Icu_Config);
+  IoHwAb_FanInit();     /* rpm 측정 시작 */
+  Com_Init();
+  FanCtrl_Init();
+  (void)Can_SetControllerMode(CanConf_CanController_0, CAN_T_START);   /* last: join the bus */
+
+  BoardB_Dbg_Init();
+  StartOS(OSDEFAULTAPPMODE);   /* never returns: Task_10ms / Task_100ms run from here (Os_Tasks.c) */
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -98,7 +116,7 @@ int main(void)
   {
     /* USER CODE END WHILE */
 
-    /* USER CODE BEGIN 3 */
+	  /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
 }
