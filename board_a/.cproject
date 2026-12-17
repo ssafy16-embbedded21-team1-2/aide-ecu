@@ -79,15 +79,15 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
+						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Swc"/>
+						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Rte"/>
 						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Cdd"/>
+						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Os"/>
+						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Mcal"/>
 						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Config"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
 						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="IoHwAb"/>
-						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Mcal"/>
-						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Os"/>
-						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Rte"/>
-						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Swc"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>
@@ -167,15 +167,15 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
+						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Swc"/>
+						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Rte"/>
 						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Cdd"/>
+						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Os"/>
+						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Mcal"/>
 						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Config"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
-						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
 						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="IoHwAb"/>
-						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Mcal"/>
-						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Os"/>
-						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Rte"/>
-						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Swc"/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>
