@@ -13,6 +13,9 @@
 #define CDD_BMP280_I2C_TIMEOUT_MS       (2U)
 #define CDD_BMP280_BUSY_TIMEOUT_MS      (1U)
 
+/* Consecutive failed MainFunction calls before a bus recovery (D-033): 3 x 100 ms = 300 ms */
+#define CDD_BMP280_RECOVERY_FAIL_COUNT  (3U)
+
 /*
  * I2C1 pins for the bus clear by bit-banging (D-013: remap PB8 = SCL, PB9 = SDA).
  * Must match board_a.ioc - CubeMX does not generate these names.

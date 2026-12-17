@@ -70,9 +70,11 @@ static volatile struct
     uint32_t BusyTimeout;       /* transfers not started: bus still busy after CDD_BMP280_BUSY_TIMEOUT_MS */
     uint32_t LastSclPulses;     /* SCL clocks given by the last bus clear (0: SDA was already high) */
     uint32_t SdaStuck;          /* bus clears that ended with SDA still low after 9 clocks */
+    uint32_t Recovery;          /* bus recoveries run */
+    uint32_t RecoveryInitFail;  /* recoveries where HAL_I2C_Init failed */
 } Cdd_Bmp280_Dbg;
 
-static uint8_t              Cdd_Bmp280_BusLocked = 0U;
+static uint8_t              Cdd_Bmp280_FailCount = 0U;     /* consecutive failed calls, 0 after a good one */
 
 /* ---- Bus clear by bit-banging (D-014, TS-003) ---- */
 
@@ -157,7 +159,6 @@ static Std_ReturnType Cdd_Bmp280_WaitBusFree(void)
             return E_OK;
         }
         if ((HAL_GetTick() - start) > CDD_BMP280_BUSY_TIMEOUT_MS) {
-            Cdd_Bmp280_BusLocked = 1U;
             Cdd_Bmp280_Dbg.BusyTimeout++;
             return E_NOT_OK;
         }
@@ -296,6 +297,36 @@ static Cdd_Bmp280_ReadResultType Cdd_Bmp280_ReadTemperature(void)
     return CDD_BMP280_READ_OK;
 }
 
+/* ---- Failure path (D-033) ---- */
+
+/*
+ * Bus recovery (D-014). DeInit first: it puts the HAL handle in RESET state, and only then does
+ * HAL_I2C_Init call MspInit, which restores the AF open-drain pins and the I2C1 remap.
+ * HAL_I2C_Init is called directly, not MX_I2C1_Init: that one stops in Error_Handler on failure.
+ */
+static void Cdd_Bmp280_RecoverBus(void)
+{
+    (void)HAL_I2C_DeInit(&hi2c1);
+    Cdd_Bmp280_ClearBusLines();
+    __HAL_RCC_I2C1_FORCE_RESET();
+    __HAL_RCC_I2C1_RELEASE_RESET();
+    if (HAL_I2C_Init(&hi2c1) != HAL_OK) {
+        Cdd_Bmp280_Dbg.RecoveryInitFail++;      /* next transfers fail too, so recovery runs again */
+    }
+    Cdd_Bmp280_State = CDD_BMP280_STATE_NOT_READY;  /* the sensor may have lost power meanwhile */
+    Cdd_Bmp280_Dbg.Recovery++;
+}
+
+/* Restarting the count after a recovery makes it repeat every N periods without a timer */
+static void Cdd_Bmp280_CountFailure(void)
+{
+    Cdd_Bmp280_FailCount++;
+    if (Cdd_Bmp280_FailCount >= CDD_BMP280_RECOVERY_FAIL_COUNT) {
+        Cdd_Bmp280_FailCount = 0U;
+        Cdd_Bmp280_RecoverBus();
+    }
+}
+
 /* ---- API ---- */
 
 void Cdd_Bmp280_Init(void)
@@ -305,33 +336,39 @@ void Cdd_Bmp280_Init(void)
     MX_I2C1_Init();                     /* registers + MSP: PB8/PB9 back to AF open-drain, I2C1 remap */
     Cdd_Bmp280_State      = CDD_BMP280_STATE_NOT_READY;
     Cdd_Bmp280_TempStatus = E_NOT_OK;
+    Cdd_Bmp280_FailCount  = 0U;
 }
 
 void Cdd_Bmp280_MainFunction(void)
 {
     Cdd_Bmp280_ReadResultType result;
-    Cdd_Bmp280_BusLocked = 0U;              /* per call: set again by WaitBusFree if the bus is locked */
 
     if (Cdd_Bmp280_State == CDD_BMP280_STATE_NOT_READY) {
         /* Setup only, no read in this call: the first conversion needs a few ms after setup,
            so the first read comes one period later. */
         Cdd_Bmp280_TempStatus = E_NOT_OK;
         if (Cdd_Bmp280_SetupSensor() == E_OK) {
-            Cdd_Bmp280_State = CDD_BMP280_STATE_READY;
+            Cdd_Bmp280_State     = CDD_BMP280_STATE_READY;
+            Cdd_Bmp280_FailCount = 0U;
             Cdd_Bmp280_Dbg.Setup++;
+        } else {
+            Cdd_Bmp280_CountFailure();
         }
     } else {
         result = Cdd_Bmp280_ReadTemperature();
         if (result == CDD_BMP280_READ_OK) {
             Cdd_Bmp280_TempStatus = E_OK;
+            Cdd_Bmp280_FailCount  = 0U;
             Cdd_Bmp280_Dbg.ReadOk++;
         } else {
             Cdd_Bmp280_TempStatus = E_NOT_OK;
             Cdd_Bmp280_Dbg.ReadFail++;
             if (result == CDD_BMP280_READ_SENSOR_RESET) {
-                Cdd_Bmp280_State = CDD_BMP280_STATE_NOT_READY;      /* set it up again next call */
+                Cdd_Bmp280_FailCount = 0U;                          /* the bus itself works */
+                Cdd_Bmp280_State     = CDD_BMP280_STATE_NOT_READY;  /* set it up again next call */
+            } else {
+                Cdd_Bmp280_CountFailure();
             }
-            /* COMM_FAIL: simply retried next period here. Failure count and bus recovery: piece 2 */
         }
     }
 }
