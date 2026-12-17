@@ -6,6 +6,10 @@
 #include "Com_Internal.h"
 #include "PduR.h"
 
+#ifndef COM_NUM_TX_PDU
+#define COM_NUM_TX_PDU  PDU_NUM_TX   /* 진단이 없는 보드: 모든 Tx PDU가 Com 주기 송신 */
+#endif
+
 static uint8_t Com_RxBuf[PDU_NUM_RX][COMSTACK_PDU_LENGTH];
 static uint8_t Com_RxUpdated[PDU_NUM_RX];
 static uint8_t Com_TxBuf[PDU_NUM_TX][COMSTACK_PDU_LENGTH];
@@ -148,7 +152,7 @@ void Com_MainFunctionTx(void)
     }
     Com_TxTick = 0u;
 
-    for (p = 0u; p < PDU_NUM_TX; p++)
+    for (p = 0u; p < COM_NUM_TX_PDU; p++)
     {
         Com_TxBuf[p][COM_ALIVE_BYTE] = Com_TxAlive[p];
 

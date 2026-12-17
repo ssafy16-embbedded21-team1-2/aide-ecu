@@ -28,7 +28,10 @@
 #define FAN_FAULT_CAN_BUS_OFF     0x08u
 
 void FanCtrl_Init(void);
-void FanCtrl_MainFunction(void);   /* 10 ms 주기, Can_MainFunction_Read 다음 */
+void FanCtrl_MainFunction(void);
+
+/* 진단용: 마지막 유효 A_FAN_CMD 뒤 지난 10 ms 주기 수 (0xFFFF에서 멈춤) */
+uint16_t FanCtrl_GetCmdAgeTicks(void);   /* 10 ms 주기, Can_MainFunction_Read 다음 */
 
 /* ---- 디버거 확인용 ---- */
 extern volatile uint8_t  FanCtrl_State;

@@ -15,6 +15,6 @@
 #define CanConf_CanHardwareObject_Rx   0u   /* FIFO0 */
 #define CanConf_CanHardwareObject_Tx   1u   /* 송신 메일박스 */
 
-#define CAN_NUM_RX_IDS                 2u
+#define CAN_NUM_RX_IDS                 3u
 
 #endif /* CAN_CFG_H_ */
