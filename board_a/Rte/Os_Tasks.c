@@ -1,5 +1,7 @@
 #include "Os.h"
 #include "Dio.h"
+#include "Can.h"
+#include "Com.h"
 #include "Cdd_Bmp280.h"
 #include "Rte_TempSensor.h"
 #include "Rte_ThermalCtrl.h"
@@ -10,6 +12,10 @@
 TASK(Task_10ms)
 {
 	static uint8_t Task10ms_Count = 0;
+
+    Can_MainFunction_Read();        /* receive: Can -> CanIf -> PduR -> Com */
+    Can_MainFunction_Write();       /* confirmation of the frames sent by Task_100ms */
+    Can_MainFunction_BusOff();      /* bus-off and error counters */
 
 	Task10ms_Count++;
 	if (Task10ms_Count == TASK10MS_LED_TOGGLE_COUNT)
@@ -24,7 +30,8 @@ TASK(Task_100ms)
 {
     TempSensor_Run100ms();          /* uses the value read at the end of the last period */
     ThermalCtrl_Run100ms();         /* after TempSensor: uses the temperature of this period */
-    /* Com transmission and FanMonitor go here */
+    Com_MainFunctionTx();           /* A_FAN_CMD, A_THERMAL_STATUS with the values of this period */
+    /* FanMonitor goes here */
     Cdd_Bmp280_MainFunction();      /* I2C last: its varying time must not delay the CAN transmission */
     (void)TerminateTask();
 }
