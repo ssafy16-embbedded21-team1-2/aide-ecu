@@ -24,6 +24,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include "Cdd_Bmp280.h"
 #include "Os.h"
 /* USER CODE END Includes */
 
@@ -115,6 +116,7 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
   Dbg_PrintClocks();
+  Cdd_Bmp280_Init();
   StartOS(OSDEFAULTAPPMODE);
   /* USER CODE END 2 */
 
