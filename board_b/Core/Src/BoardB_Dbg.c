@@ -46,6 +46,7 @@ static void Log_Status(const char *tag)
 }
 
 static uint8_t Log_LastState = 0xFFu;
+static uint8_t Log_LastFault = 0xFFu;          /* 추가 */
 static uint8_t Log_Count100ms = 0u;
 #endif
 
@@ -107,9 +108,10 @@ void BoardB_Dbg_Init(void)
 void BoardB_Dbg_MainFunction10ms(void)
 {
 #if BOARDB_LOG
-    if (FanCtrl_State != Log_LastState)
+    if ((FanCtrl_State != Log_LastState) || (FanCtrl_FaultFlags != Log_LastFault))   /* 조건 추가 */
     {
         Log_LastState = FanCtrl_State;
+        Log_LastFault = FanCtrl_FaultFlags;                                           /* 추가 */
         Log_Status("CHANGE");
     }
 #endif
