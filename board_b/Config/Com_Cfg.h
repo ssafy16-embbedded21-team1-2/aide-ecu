@@ -20,6 +20,9 @@
 
 #define COM_NUM_SIGNALS                6u
 
+/* Com이 주기 송신하는 PDU 수 (Tx PDU 0번부터). 그 뒤 Tx PDU(진단 응답)는 Dcm이 보냄 */
+#define COM_NUM_TX_PDU                 1u
+
 /* 송신 주기: Com_MainFunctionTx(10 ms) × 10 = 100 ms */
 #define COM_TX_PERIOD_TICKS            10u
 /* 주기 메시지의 alive_cnt 위치 (통합안 2절) */

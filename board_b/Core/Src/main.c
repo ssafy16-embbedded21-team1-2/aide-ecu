@@ -30,6 +30,8 @@
 #include "IoHwAb_Fan.h"
 #include "Com.h"
 #include "FanCtrl.h"
+#include "Dcm.h"
+#include "FanDiag.h"
 #include "Os.h"
 #include "BoardB_Dbg.h"
 /* USER CODE END Includes */
@@ -97,6 +99,7 @@ int main(void)
   MX_GPIO_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
+  FanDiag_Init();       /* 리셋 원인 먼저 읽기 */
   Port_Init(&Port_Config);
   Can_Init(&Can_Config);
   Pwm_Init(&Pwm_Config);
@@ -104,6 +107,7 @@ int main(void)
   IoHwAb_FanInit();     /* rpm 측정 시작 */
   Com_Init();
   FanCtrl_Init();
+  Dcm_Init();
   (void)Can_SetControllerMode(CanConf_CanController_0, CAN_T_START);   /* last: join the bus */
 
   BoardB_Dbg_Init();

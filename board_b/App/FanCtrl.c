@@ -150,6 +150,11 @@ void FanCtrl_Init(void)
     FanCtrl_BusOffConfMark  = 0u;
 }
 
+uint16_t FanCtrl_GetCmdAgeTicks(void)
+{
+    return FanCtrl_NoCmdTicks;
+}
+
 void FanCtrl_MainFunction(void)
 {
     uint8_t  valid = FanCtrl_ReadCommand();

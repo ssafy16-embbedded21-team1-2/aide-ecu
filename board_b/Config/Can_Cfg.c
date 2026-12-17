@@ -11,6 +11,7 @@
 static const Can_IdType Can_RxIds[CAN_NUM_RX_IDS] = {
 	    0x100u,   /* A_FAN_CMD (보드 A → 팬 명령) */
 	    0x300u,   /* A_THERMAL_STATUS (보드 A → 온도 상태) */
+	    0x681u,   /* DIAG_REQ (RPi → 보드 B 진단 요청) */
 };
 
 const Can_ConfigType Can_Config = {
