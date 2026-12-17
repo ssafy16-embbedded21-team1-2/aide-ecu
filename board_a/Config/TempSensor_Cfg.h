@@ -1,7 +1,7 @@
 #ifndef TEMPSENSOR_CFG_H
 #define TEMPSENSOR_CFG_H
 
-/* Debounce in runnable calls, 1 call = 100 ms. PROPOSED values, not decided yet. */
+/* Debounce in runnable calls, 1 call = 100 ms. */
 
 /* Consecutive bad samples until the fault is confirmed: 500 ms.
    One bus lock-up with a successful recovery costs 4 bad samples (calc), so it stays below this. */
