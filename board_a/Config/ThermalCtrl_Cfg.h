@@ -7,8 +7,9 @@
    STD_OFF: product-like curve, same shape at higher temperatures */
 #define THERMALCTRL_DEMO_CURVE              STD_ON
 
-/* Lowest duty while the fan runs [%]. PROVISIONAL until the fan is measured on board B. */
-#define THERMALCTRL_DUTY_MIN_PCT            (30U)
+/* Lowest duty while the fan runs [%]. The fan starts at about 50 % and board B checks NO_ROTATION
+   from 60 % on, so every duty sent here can be checked. PROVISIONAL until the duty-RPM table is measured. */
+#define THERMALCTRL_DUTY_MIN_PCT            (60U)
 /* Full cooling: end of the curve, boot and failsafe [%] */
 #define THERMALCTRL_DUTY_MAX_PCT            (100U)
 
