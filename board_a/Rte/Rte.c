@@ -1,7 +1,9 @@
 #include <stddef.h>
 #include "Rte_TempSensor.h"
 #include "Rte_ThermalCtrl.h"
+#include "Rte_FanMonitor.h"
 #include "IoHwAb.h"
+#include "Os.h"
 #include "Com.h"
 #include "Cdd_FaultInj.h"
 #include "Rte_DbgShell.h"
@@ -12,6 +14,12 @@
 static AmbientTempType Rte_AmbientTemp = { AMBIENT_TEMP_INVALID_VALUE, AMBIENT_TEMP_INIT };
 /* Before the first ThermalCtrl run a reader already gets full cooling, never 0 % */
 static ThermalStatusType Rte_ThermalStatus = { 100U, A_STATE_INIT, THERMAL_STATE_UNKNOWN, 0U };
+/* Written by FanMonitor (Task_10ms), read when Task_100ms sends A_THERMAL_STATUS.
+   Non-preemptive OS: a task never interrupts another one, so no protection is needed. */
+static FanMonitorStatusType Rte_FanMonitor = { { 0U, 0U, B_FAN_STATE_INIT, 0U, 0U }, false, 0U };
+
+/* Rte_Call_RpOsTime_GetMs hands out Os ticks as ms */
+_Static_assert(OS_SYSTICK_PERIOD_US == 1000U, "Os tick must be 1 ms");
 
 Std_ReturnType Rte_Call_RpAmbientTempIo_Get(int16_t *TempDeciDegC)
 {
@@ -51,6 +59,57 @@ Std_ReturnType Rte_Read_RpTestMode_Value(bool *TestActive)
     return status;
 }
 
+/* Signal mapping of B_FAN_STATUS from Com (in AUTOSAR the generated Rte_Read does this).
+   Com_RxBuf is written by Can_MainFunction_Read earlier in the same Task_10ms, not by an ISR,
+   so the five signals always come from the same frame. */
+Std_ReturnType Rte_Read_RpBFanStatus_Frame(BFanStatusFrameType *Data)
+{
+    Std_ReturnType status = E_NOT_OK;
+
+    if (Data != NULL) {
+        if (Com_GetRxUpdate(PduConf_RxPdu_B_FAN_STATUS) == 0U) {
+            status = RTE_E_NO_DATA;
+        } else {
+            (void)Com_ReceiveSignal(ComConf_ComSignal_FanRpm, &Data->FanRpm);
+            (void)Com_ReceiveSignal(ComConf_ComSignal_FanDutyActual, &Data->DutyActualPct);
+            (void)Com_ReceiveSignal(ComConf_ComSignal_FanState, &Data->FanState);
+            (void)Com_ReceiveSignal(ComConf_ComSignal_FanFaultFlags, &Data->BFaultFlags);
+            (void)Com_ReceiveSignal(ComConf_ComSignal_FanAlive, &Data->AliveCnt);
+            status = E_OK;
+        }
+    }
+    return status;
+}
+
+Std_ReturnType Rte_Call_RpOsTime_GetMs(uint32_t *TimeMs)
+{
+    Std_ReturnType status = E_NOT_OK;
+    TickType       ticks  = 0U;
+
+    if ((TimeMs != NULL) && (GetCounterValue(OsCounter_SysTick, &ticks) == E_OK)) {
+        *TimeMs = (uint32_t)ticks;                  /* 1 tick = 1 ms (static assert above) */
+        status  = E_OK;
+    }
+    return status;
+}
+
+Std_ReturnType Rte_Write_PpFanMonitor_Value(const FanMonitorStatusType *Data)
+{
+    Std_ReturnType status = E_NOT_OK;
+
+    if (Data != NULL) {
+        Rte_FanMonitor = *Data;
+        status = E_OK;
+    }
+    return status;
+}
+
+/* fault_flags as sent in A_THERMAL_STATUS: ThermalCtrl bits + FanMonitor bits */
+static AFaultFlagsType Rte_CombinedFaultFlags(AFaultFlagsType ThermalFlags)
+{
+    return (AFaultFlagsType)(ThermalFlags | (Rte_FanMonitor.FaultFlags & A_FAULT_FAN_MASK));
+}
+
 /* Debug shell read access to the SWC outputs (like a Dcm DID read through the RTE) */
 Std_ReturnType Rte_DbgShell_ReadStatus(AmbientTempType *Temp, ThermalStatusType *Thermal)
 {
@@ -59,6 +118,7 @@ Std_ReturnType Rte_DbgShell_ReadStatus(AmbientTempType *Temp, ThermalStatusType 
     if ((Temp != NULL) && (Thermal != NULL)) {
         *Temp    = Rte_AmbientTemp;
         *Thermal = Rte_ThermalStatus;
+        Thermal->FaultFlags = Rte_CombinedFaultFlags(Rte_ThermalStatus.FaultFlags);  /* same as on CAN */
         status   = E_OK;
     }
     return status;
@@ -71,20 +131,21 @@ Std_ReturnType Rte_DbgShell_ReadStatus(AmbientTempType *Temp, ThermalStatusType 
  * Signal mapping of PpThermalStatus to Com (in AUTOSAR the generated Rte_Write does this).
  * Both messages are filled here in one go, so they always carry the same period. The temperature
  * is the one ThermalCtrl just used: TempSensor runs before it in Task_100ms.
- * fault_flags carries the ThermalCtrl bits only for now (TEMP_SENSOR); the fan and bus-off bits
- * will be ORed in here from their own ports.
+ * fault_flags = ThermalCtrl bits (TEMP_SENSOR) | FanMonitor bits (FAN_STATUS_TIMEOUT). FanMonitor
+ * runs in Task_10ms, so the value here is at most 10 ms old. The bus-off bit will be ORed in the same way.
  */
 static void Rte_SendThermalStatus(const ThermalStatusType *Data)
 {
     const uint16_t temp   = (uint16_t)Rte_AmbientTemp.ValueDeciDegC;    /* two's complement, 0x7FFF = invalid */
     const uint8_t  states = (uint8_t)(Data->AState | (Data->ThermalState << RTE_THERMAL_STATE_SHIFT));
+    const uint8_t  flags  = Rte_CombinedFaultFlags(Data->FaultFlags);
 
     (void)Com_SendSignal(ComConf_ComSignal_CmdDutyTarget, &Data->DutyTargetPct);
 
     (void)Com_SendSignal(ComConf_ComSignal_TempAmbient, &temp);
     (void)Com_SendSignal(ComConf_ComSignal_StatusDutyTarget, &Data->DutyTargetPct);
     (void)Com_SendSignal(ComConf_ComSignal_States, &states);
-    (void)Com_SendSignal(ComConf_ComSignal_FaultFlags, &Data->FaultFlags);
+    (void)Com_SendSignal(ComConf_ComSignal_FaultFlags, &flags);
 }
 
 Std_ReturnType Rte_Write_PpThermalStatus_Value(const ThermalStatusType *Data)
