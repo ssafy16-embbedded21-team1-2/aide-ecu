@@ -3,6 +3,8 @@
 #include "Can.h"
 #include "Com.h"
 #include "Cdd_Bmp280.h"
+#include "Cdd_FaultInj.h"
+#include "Cdd_DbgShell.h"
 #include "Rte_TempSensor.h"
 #include "Rte_ThermalCtrl.h"
 
@@ -16,6 +18,7 @@ TASK(Task_10ms)
     Can_MainFunction_Read();        /* receive: Can -> CanIf -> PduR -> Com */
     Can_MainFunction_Write();       /* confirmation of the frames sent by Task_100ms */
     Can_MainFunction_BusOff();      /* bus-off and error counters */
+    Cdd_DbgShell_MainFunction();    /* UART shell: echo within 10 ms, output limited per call */
 
 	Task10ms_Count++;
 	if (Task10ms_Count == TASK10MS_LED_TOGGLE_COUNT)
@@ -28,6 +31,7 @@ TASK(Task_10ms)
 
 TASK(Task_100ms)
 {
+    Cdd_FaultInj_MainFunction();    /* first: a start, stop or timeout applies to this whole period */
     TempSensor_Run100ms();          /* uses the value read at the end of the last period */
     ThermalCtrl_Run100ms();         /* after TempSensor: uses the temperature of this period */
     Com_MainFunctionTx();           /* A_FAN_CMD, A_THERMAL_STATUS with the values of this period */

@@ -1,0 +1,32 @@
+# Board A temperature sensor fault injection (PJT-37): 4 faults, about 1 min
+# Expected values: see PJT-37 description
+
+watch on
+status
+
+# 1 no response: TEST at once, failsafe (duty 100, thermal UNKNOWN) after 0.5 s
+fault noresp
+sleep 3
+fault stop
+sleep 2
+
+# 2 overheat: duty 100, thermal OVERHEAT in the next period
+fault fixed 31.0
+sleep 5
+fault stop
+sleep 2
+
+# 3 out of range: rejected by the range check, failsafe after 0.5 s
+fault fixed 150.0
+sleep 3
+fault stop
+sleep 2
+
+# 4 stuck: not detected, temperature frozen (warm the sensor by hand now)
+fault stuck
+sleep 10
+fault stop
+sleep 3
+
+status
+watch off
