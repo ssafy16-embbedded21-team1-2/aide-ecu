@@ -168,7 +168,7 @@ static bool Shell_ParseDeci(const char *Str, int32_t *Deci)
 static void Shell_FormatStatus(char *Out, size_t Size)
 {
     AmbientTempType         temp    = { AMBIENT_TEMP_INVALID_VALUE, AMBIENT_TEMP_FAULT };
-    ThermalStatusType       thermal = { 100U, A_STATE_INIT, THERMAL_STATE_UNKNOWN };
+    ThermalStatusType       thermal = { 100U, A_STATE_INIT, THERMAL_STATE_UNKNOWN, 0U };
     Cdd_FaultInj_StatusType fi;
     TickType                now     = 0U;
     char                    tempStr[16];
@@ -204,9 +204,10 @@ static void Shell_FormatStatus(char *Out, size_t Size)
     aName  = (thermal.AState < 4U)       ? Shell_AStateName[thermal.AState]        : "?";
     thName = (thermal.ThermalState < 4U) ? Shell_ThermalName[thermal.ThermalState] : "?";
 
-    (void)snprintf(Out, Size, "[%5lu.%lus] temp %s duty %u%% a_state %s thermal %s fault %s",
+    (void)snprintf(Out, Size, "[%5lu.%lus] temp %s duty %u%% a_state %s thermal %s flags 0x%02X fault %s",
                    (unsigned long)(now / 1000U), (unsigned long)((now % 1000U) / 100U),
-                   tempStr, (unsigned)thermal.DutyTargetPct, aName, thName, faultStr);
+                   tempStr, (unsigned)thermal.DutyTargetPct, aName, thName,
+                   (unsigned)thermal.FaultFlags, faultStr);
 }
 
 /* ======================= commands ======================= */
@@ -229,7 +230,7 @@ static void Shell_Err(const char *Str)
 static void Shell_CmdHelp(void)
 {
     Shell_Puts("help                 this list\r\n"
-               "status               temperature, duty, states, fault injection\r\n"
+               "status               temperature, duty, states, fault_flags, fault injection\r\n"
                "watch on|off         status line every second\r\n"
                "fault noresp         sensor gives no value\r\n"
                "fault fixed <degC>   sensor gives a set value (-100.0..200.0)\r\n"
