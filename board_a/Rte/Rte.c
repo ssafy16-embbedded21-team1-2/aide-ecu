@@ -11,7 +11,7 @@
    Add it if a reader moves to an ISR or a preemptive task. */
 static AmbientTempType Rte_AmbientTemp = { AMBIENT_TEMP_INVALID_VALUE, AMBIENT_TEMP_INIT };
 /* Before the first ThermalCtrl run a reader already gets full cooling, never 0 % */
-static ThermalStatusType Rte_ThermalStatus = { 100U, A_STATE_INIT, THERMAL_STATE_UNKNOWN };
+static ThermalStatusType Rte_ThermalStatus = { 100U, A_STATE_INIT, THERMAL_STATE_UNKNOWN, 0U };
 
 Std_ReturnType Rte_Call_RpAmbientTempIo_Get(int16_t *TempDeciDegC)
 {
@@ -71,7 +71,8 @@ Std_ReturnType Rte_DbgShell_ReadStatus(AmbientTempType *Temp, ThermalStatusType 
  * Signal mapping of PpThermalStatus to Com (in AUTOSAR the generated Rte_Write does this).
  * Both messages are filled here in one go, so they always carry the same period. The temperature
  * is the one ThermalCtrl just used: TempSensor runs before it in Task_100ms.
- * fault_flags is not written yet and stays 0.
+ * fault_flags carries the ThermalCtrl bits only for now (TEMP_SENSOR); the fan and bus-off bits
+ * will be ORed in here from their own ports.
  */
 static void Rte_SendThermalStatus(const ThermalStatusType *Data)
 {
@@ -83,6 +84,7 @@ static void Rte_SendThermalStatus(const ThermalStatusType *Data)
     (void)Com_SendSignal(ComConf_ComSignal_TempAmbient, &temp);
     (void)Com_SendSignal(ComConf_ComSignal_StatusDutyTarget, &Data->DutyTargetPct);
     (void)Com_SendSignal(ComConf_ComSignal_States, &states);
+    (void)Com_SendSignal(ComConf_ComSignal_FaultFlags, &Data->FaultFlags);
 }
 
 Std_ReturnType Rte_Write_PpThermalStatus_Value(const ThermalStatusType *Data)

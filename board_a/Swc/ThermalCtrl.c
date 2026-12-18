@@ -7,6 +7,7 @@
  *   temperature FAULT  -> a_state FAILSAFE, duty 100 %, thermal state UNKNOWN
  *   fault injection on -> a_state TEST, duty and thermal state as decided above
  *
+ * fault_flags: TEMP_SENSOR while the temperature is FAULT (not in INIT: no fault confirmed yet).
  * Without a trusted temperature the safe state is maximum cooling, not a stopped fan.
  * The debounce of the sensor fault is done in TempSensor, so there is none here.
  */
@@ -116,6 +117,9 @@ void ThermalCtrl_Run100ms(void)
     } else {
         ThermalCtrl_FullCooling(A_STATE_FAILSAFE, &out);    /* FAULT or an undefined status */
     }
+    /* Same condition as FAILSAFE above, so the bit and the state always agree */
+    out.FaultFlags = (AFaultFlagsType)(((temp.Status == AMBIENT_TEMP_VALID) ||
+                                        (temp.Status == AMBIENT_TEMP_INIT)) ? 0U : A_FAULT_TEMP_SENSOR);
     /* Label only: the fan request stays the real decision, so the failsafe still works
        while testing. On a read failure testActive stays false (no false TEST). */
     (void)Rte_Read_RpTestMode_Value(&testActive);

@@ -32,12 +32,23 @@ typedef uint8_t ThermalStateType;
 #define THERMAL_STATE_OVERHEAT      ((ThermalStateType)2U)
 #define THERMAL_STATE_UNKNOWN       ((ThermalStateType)3U)          /* no trusted temperature */
 
-/* Duty and states travel as one element, so both CAN messages show the same period */
+/* fault_flags of A_THERMAL_STATUS byte 6: same bits as the CAN matrix (bit n-1 = fault code n) */
+typedef uint8_t AFaultFlagsType;
+#define A_FAULT_TEMP_SENSOR         ((AFaultFlagsType)0x01U)        /* temperature fault confirmed (TempSensor FAULT) */
+/* bit 1 reserved (vibration sensor not used) */
+#define A_FAULT_FAN_STATUS_TIMEOUT  ((AFaultFlagsType)0x04U)        /* not set yet: FanMonitor */
+#define A_FAULT_FAN_FAULT_REPORTED  ((AFaultFlagsType)0x08U)        /* not set yet: FanMonitor */
+#define A_FAULT_FAN_DUTY_MISMATCH   ((AFaultFlagsType)0x10U)        /* not set yet: FanMonitor */
+#define A_FAULT_CAN_BUS_OFF         ((AFaultFlagsType)0x20U)        /* not set yet: bus-off report */
+/* bit 6 TASK_OVERRUN is only a candidate, bit 7 reserved */
+
+/* Duty, states and faults travel as one element, so both CAN messages show the same period */
 typedef struct
 {
     uint8_t          DutyTargetPct;         /* [%] 0..100 */
     AStateType       AState;
     ThermalStateType ThermalState;
+    AFaultFlagsType  FaultFlags;            /* thermal part only (TEMP_SENSOR); fan and CAN bits come later */
 } ThermalStatusType;
 
 #endif /* RTE_TYPE_H */
