@@ -3,6 +3,7 @@
 #include "Rte_ThermalCtrl.h"
 #include "IoHwAb.h"
 #include "Com.h"
+#include "Cdd_FaultInj.h"
 
 /* Hand-written RTE (in AUTOSAR this file is generated). Both sides of each port run in
    Task_100ms and the OS is non-preemptive, so the buffer needs no protection.
@@ -33,6 +34,17 @@ Std_ReturnType Rte_Read_RpAmbientTemp_Value(AmbientTempType *Data)
 
     if (Data != NULL) {
         *Data  = Rte_AmbientTemp;
+        status = E_OK;
+    }
+    return status;
+}
+
+Std_ReturnType Rte_Read_RpTestMode_Value(bool *TestActive)
+{
+    Std_ReturnType status = E_NOT_OK;
+
+    if (TestActive != NULL) {
+        *TestActive = Cdd_FaultInj_IsActive();
         status = E_OK;
     }
     return status;

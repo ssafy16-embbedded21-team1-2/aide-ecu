@@ -24,7 +24,7 @@ typedef uint8_t AStateType;
 #define A_STATE_INIT                ((AStateType)0U)
 #define A_STATE_NORMAL              ((AStateType)1U)
 #define A_STATE_FAILSAFE            ((AStateType)2U)
-#define A_STATE_TEST                ((AStateType)3U)                /* reserved, never entered yet */
+#define A_STATE_TEST                ((AStateType)3U)                /* while a fault injection runs (F-10) */
 
 typedef uint8_t ThermalStateType;
 #define THERMAL_STATE_NORMAL        ((ThermalStateType)0U)
