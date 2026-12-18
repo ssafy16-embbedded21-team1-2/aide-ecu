@@ -14,6 +14,7 @@ static const Port_PinConfigType Port_PinCfg[PORT_NUM_PINS] =
     [PortConf_PortPin_CanTx]  = { GPIOB, 9u, PORT_MODE_AF_PP,          PORT_SPEED_50MHZ },
     [PortConf_PortPin_FanPwm] = { GPIOA, 8u, PORT_MODE_AF_OD,          PORT_SPEED_50MHZ },
     [PortConf_PortPin_Hall]   = { GPIOB, 6u, PORT_MODE_INPUT_FLOATING, PORT_SPEED_INPUT },
+    [PortConf_PortPin_FanSupply] = { GPIOA, 0u, PORT_MODE_INPUT_ANALOG, PORT_SPEED_INPUT },   /* 5V 직접 연결 금지 (FT 핀 아님) */
 };
 
 const Port_ConfigType Port_Config =
