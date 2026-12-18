@@ -234,9 +234,11 @@ void FanCtrl_MainFunction(void)
         uint8_t duty  = FanCtrl_AppliedDuty;
         uint8_t st    = FanCtrl_State;
         uint8_t fault = FanCtrl_FaultFlags;
+        uint16_t vs   = IoHwAb_FanGetSupplyMv();   /* 측정만 (판정에는 아직 안 씀) */
         (void)Com_SendSignal(ComConf_ComSignal_FanRpm,     &rpm);
         (void)Com_SendSignal(ComConf_ComSignal_DutyActual, &duty);
         (void)Com_SendSignal(ComConf_ComSignal_FanState,   &st);
         (void)Com_SendSignal(ComConf_ComSignal_FaultFlags, &fault);
+        (void)Com_SendSignal(ComConf_ComSignal_VsMv,       &vs);
     }
 }

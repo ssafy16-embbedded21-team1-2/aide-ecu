@@ -27,6 +27,7 @@
 #include "Can.h"
 #include "Pwm.h"
 #include "Icu.h"
+#include "Adc.h"
 #include "IoHwAb_Fan.h"
 #include "Com.h"
 #include "FanCtrl.h"
@@ -104,6 +105,7 @@ int main(void)
   Can_Init(&Can_Config);
   Pwm_Init(&Pwm_Config);
   Icu_Init(&Icu_Config);
+  Adc_Init(&Adc_Config);   /* 팬 전원 전압 (PA0) */
   IoHwAb_FanInit();     /* rpm 측정 시작 */
   Com_Init();
   FanCtrl_Init();

@@ -17,8 +17,9 @@
 #define ComConf_ComSignal_DutyActual   ((Com_SignalIdType)3u)   /* byte 2,   uint8,  0~100 % */
 #define ComConf_ComSignal_FanState     ((Com_SignalIdType)4u)   /* byte 3,   uint8 */
 #define ComConf_ComSignal_FaultFlags   ((Com_SignalIdType)5u)   /* byte 4,   uint8, 비트 플래그 */
+#define ComConf_ComSignal_VsMv         ((Com_SignalIdType)6u)   /* byte 5~6, uint16 LE, mV, 0xFFFF = 무효 (12/17 합의 #15) */
 
-#define COM_NUM_SIGNALS                6u
+#define COM_NUM_SIGNALS                7u
 
 /* Com이 주기 송신하는 PDU 수 (Tx PDU 0번부터). 그 뒤 Tx PDU(진단 응답)는 Dcm이 보냄 */
 #define COM_NUM_TX_PDU                 1u

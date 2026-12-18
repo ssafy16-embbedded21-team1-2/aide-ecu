@@ -29,15 +29,15 @@ static uint32_t Log_Now(void)
 
 static void Log_Status(const char *tag)
 {
-    char                buf[160];
+    char                buf[176];
     Can_ErrorStatusType err = {0};
 
     (void)Can_GetErrorStatus(CanConf_CanController_0, &err);
     (void)snprintf(buf, sizeof(buf),
-                   "[%6lu] %-6s st=%u duty=%3u rpm=%5u per=%7luus rej=%lu fault=0x%02X inv=%lu | tx=%lu conf=%lu fail=%lu | tec=%u rec=%u\r\n",
+                   "[%6lu] %-6s st=%u duty=%3u rpm=%5u vs=%5umV per=%7luus rej=%lu fault=0x%02X inv=%lu | tx=%lu conf=%lu fail=%lu | tec=%u rec=%u\r\n",
                    (unsigned long)Log_Now(), tag,
                    (unsigned)FanCtrl_State, (unsigned)FanCtrl_AppliedDuty,
-                   (unsigned)IoHwAb_FanPeekRpm(), (unsigned long)Icu_GetTimeElapsed(IcuConf_IcuChannel_Hall),
+                   (unsigned)IoHwAb_FanPeekRpm(), (unsigned)IoHwAb_FanPeekSupplyMv(), (unsigned long)Icu_GetTimeElapsed(IcuConf_IcuChannel_Hall),
                    (unsigned long)Icu_GetRejectedEdges(IcuConf_IcuChannel_Hall),
                    (unsigned)FanCtrl_FaultFlags,
                    (unsigned long)FanCtrl_InvalidCmdCount,

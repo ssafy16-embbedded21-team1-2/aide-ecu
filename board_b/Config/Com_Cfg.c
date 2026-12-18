@@ -16,4 +16,5 @@ const Com_SignalConfigType Com_SignalCfg[COM_NUM_SIGNALS] = {
     [ComConf_ComSignal_DutyActual] = { COM_DIR_TX, PduConf_TxPdu_B_FAN_STATUS, 2u, 1u },
     [ComConf_ComSignal_FanState]   = { COM_DIR_TX, PduConf_TxPdu_B_FAN_STATUS, 3u, 1u },
     [ComConf_ComSignal_FaultFlags] = { COM_DIR_TX, PduConf_TxPdu_B_FAN_STATUS, 4u, 1u },
+    [ComConf_ComSignal_VsMv]       = { COM_DIR_TX, PduConf_TxPdu_B_FAN_STATUS, 5u, 2u },
 };
