@@ -116,6 +116,24 @@ bool Cdd_FaultInj_IsActive(void)
     return (Cdd_FaultInj_Fault != CDD_FAULTINJ_NONE);
 }
 
+void Cdd_FaultInj_GetStatus(Cdd_FaultInj_StatusType *Status)
+{
+    if (Status == NULL) {
+        return;
+    }
+    Status->Fault        = Cdd_FaultInj_Fault;
+    Status->TempDeciDegC = Cdd_FaultInj_TempDeciDegC;
+    Status->RemainingMs  = 0U;
+    Status->TimeoutCount = Cdd_FaultInj_Dbg.TimeoutCount;
+#if (CDD_FAULTINJ_ENABLED == STD_ON)
+    if (Cdd_FaultInj_Fault != CDD_FAULTINJ_NONE) {
+        const TickType elapsed = (TickType)(Cdd_FaultInj_Now() - Cdd_FaultInj_StartTick);
+
+        Status->RemainingMs = (elapsed < CDD_FAULTINJ_TIMEOUT_MS) ? (CDD_FAULTINJ_TIMEOUT_MS - elapsed) : 0U;
+    }
+#endif
+}
+
 Cdd_FaultInj_FaultType Cdd_FaultInj_GetTempFault(int16_t *TempDeciDegC)
 {
     const Cdd_FaultInj_FaultType fault = Cdd_FaultInj_Fault;

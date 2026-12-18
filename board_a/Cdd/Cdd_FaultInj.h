@@ -10,7 +10,8 @@
  *   IoHwAb_AmbientTemp_Get -> Cdd_FaultInj_GetTempFault  (where the fake value goes in)
  *   RTE (test mode port)   -> Cdd_FaultInj_IsActive      (ThermalCtrl reports a_state TEST)
  *
- * Every function runs in task context (Task_100ms): no ISR access, so no protection needed.
+ * Every function runs in task context (Task_10ms or Task_100ms). The OS is non-preemptive,
+ * so the two never interleave and no protection is needed. Do not call from an ISR.
  */
 
 #include <stdbool.h>
@@ -31,6 +32,15 @@ typedef uint8_t Cdd_FaultInj_FaultType;
  *   4 stuck value     TEMP_STUCK -> NOT detected by the ECU (no plausibility check on a constant value)
  */
 
+/* Snapshot for the debug shell */
+typedef struct
+{
+    Cdd_FaultInj_FaultType Fault;           /* NONE if no injection */
+    int16_t                TempDeciDegC;    /* TEMP_FIXED value [0.1 degC] */
+    uint32_t               RemainingMs;     /* until the automatic end, 0 if none */
+    uint16_t               TimeoutCount;    /* injections ended by the timeout since boot */
+} Cdd_FaultInj_StatusType;
+
 void Cdd_FaultInj_Init(void);
 
 /*
@@ -46,6 +56,8 @@ void           Cdd_FaultInj_Stop(void);
 void           Cdd_FaultInj_MainFunction(void);
 
 bool           Cdd_FaultInj_IsActive(void);
+
+void           Cdd_FaultInj_GetStatus(Cdd_FaultInj_StatusType *Status);
 
 /* Temperature fault now active (NONE if none). *TempDeciDegC is written for TEMP_FIXED only. */
 Cdd_FaultInj_FaultType Cdd_FaultInj_GetTempFault(int16_t *TempDeciDegC);

@@ -29,6 +29,7 @@
 #include "Com.h"
 #include "Cdd_Bmp280.h"
 #include "Cdd_FaultInj.h"
+#include "Cdd_DbgShell.h"
 #include "Os.h"
 /* USER CODE END Includes */
 
@@ -126,6 +127,7 @@ int main(void)
   Com_Init();
   Cdd_Bmp280_Init();
   Cdd_FaultInj_Init();
+  Cdd_DbgShell_Init();
   /* Last: join the bus. Not OK means RX was not recessive in time; the controller
      still joins by itself as soon as it is, so the board keeps running. */
   Dbg_CanStartResult = (uint8_t)Can_SetControllerMode(CanConf_CanController_0, CAN_T_START);

@@ -4,6 +4,7 @@
 #include "IoHwAb.h"
 #include "Com.h"
 #include "Cdd_FaultInj.h"
+#include "Rte_DbgShell.h"
 
 /* Hand-written RTE (in AUTOSAR this file is generated). Both sides of each port run in
    Task_100ms and the OS is non-preemptive, so the buffer needs no protection.
@@ -46,6 +47,19 @@ Std_ReturnType Rte_Read_RpTestMode_Value(bool *TestActive)
     if (TestActive != NULL) {
         *TestActive = Cdd_FaultInj_IsActive();
         status = E_OK;
+    }
+    return status;
+}
+
+/* Debug shell read access to the SWC outputs (like a Dcm DID read through the RTE) */
+Std_ReturnType Rte_DbgShell_ReadStatus(AmbientTempType *Temp, ThermalStatusType *Thermal)
+{
+    Std_ReturnType status = E_NOT_OK;
+
+    if ((Temp != NULL) && (Thermal != NULL)) {
+        *Temp    = Rte_AmbientTemp;
+        *Thermal = Rte_ThermalStatus;
+        status   = E_OK;
     }
     return status;
 }
