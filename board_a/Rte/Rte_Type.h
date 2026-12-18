@@ -38,8 +38,8 @@ typedef uint8_t AFaultFlagsType;
 #define A_FAULT_TEMP_SENSOR         ((AFaultFlagsType)0x01U)        /* temperature fault confirmed (TempSensor FAULT) */
 /* bit 1 reserved (vibration sensor not used) */
 #define A_FAULT_FAN_STATUS_TIMEOUT  ((AFaultFlagsType)0x04U)        /* FanMonitor: no valid B_FAN_STATUS */
-#define A_FAULT_FAN_FAULT_REPORTED  ((AFaultFlagsType)0x08U)        /* not set yet: FanMonitor */
-#define A_FAULT_FAN_DUTY_MISMATCH   ((AFaultFlagsType)0x10U)        /* not set yet: FanMonitor */
+#define A_FAULT_FAN_FAULT_REPORTED  ((AFaultFlagsType)0x08U)        /* FanMonitor: board B reports a fault */
+#define A_FAULT_FAN_DUTY_MISMATCH   ((AFaultFlagsType)0x10U)        /* FanMonitor: duty_actual != command */
 #define A_FAULT_CAN_BUS_OFF         ((AFaultFlagsType)0x20U)        /* not set yet: bus-off report */
 /* bit 6 TASK_OVERRUN is only a candidate, bit 7 reserved */
 

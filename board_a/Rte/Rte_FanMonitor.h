@@ -14,6 +14,8 @@
    RTE_E_NO_DATA = nothing new, Data unchanged. A standard last-is-best Rte_Read does not report
    "new"; this one does, like Com_GetRxUpdate (project simplification). */
 Std_ReturnType Rte_Read_RpBFanStatus_Frame(BFanStatusFrameType *Data);
+/* Sender/Receiver from ThermalCtrl: the duty board A commands now (A_FAN_CMD) [%] */
+Std_ReturnType Rte_Read_RpFanCmd_DutyPct(uint8_t *DutyPct);
 /* Client/Server: free-running time [ms] (Os counter, 1 tick = 1 ms) for timeouts */
 Std_ReturnType Rte_Call_RpOsTime_GetMs(uint32_t *TimeMs);
 /* Sender/Receiver: monitor result, its fault bits go into A_THERMAL_STATUS fault_flags */

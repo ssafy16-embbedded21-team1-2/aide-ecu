@@ -13,4 +13,13 @@
 /* Recovery counting restarts when two valid frames are further apart than this [ms] (1.5 periods) */
 #define FANMONITOR_RECOVER_GAP_MS       ((FANMONITOR_RX_PERIOD_MS * 3U) / 2U)
 
+/* ---- Board B fan_state / duty check (only on valid frames) ---- */
+
+/* duty_actual may differ from the commanded duty by this much [%p]. Board B applies the command
+   unchanged in STOP/RUN/FAULT, so any difference is a real fault (PROVISIONAL). */
+#define FANMONITOR_DUTY_TOLERANCE_PCT   (0U)
+/* Valid frames in a row with a duty difference before FAN_DUTY_MISMATCH. Board B reports the
+   command of up to about 2 periods ago, so a duty change gives 1~2 mismatching frames. */
+#define FANMONITOR_MISMATCH_SET_FRAMES  (5U)
+
 #endif /* FANMONITOR_CFG_H */
