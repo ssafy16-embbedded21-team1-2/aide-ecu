@@ -93,6 +93,17 @@ Std_ReturnType Rte_Call_RpOsTime_GetMs(uint32_t *TimeMs)
     return status;
 }
 
+Std_ReturnType Rte_Read_RpFanCmd_DutyPct(uint8_t *DutyPct)
+{
+    Std_ReturnType status = E_NOT_OK;
+
+    if (DutyPct != NULL) {
+        *DutyPct = Rte_ThermalStatus.DutyTargetPct;     /* same value as A_FAN_CMD byte 0 */
+        status   = E_OK;
+    }
+    return status;
+}
+
 Std_ReturnType Rte_Write_PpFanMonitor_Value(const FanMonitorStatusType *Data)
 {
     Std_ReturnType status = E_NOT_OK;
@@ -131,7 +142,7 @@ Std_ReturnType Rte_DbgShell_ReadStatus(AmbientTempType *Temp, ThermalStatusType 
  * Signal mapping of PpThermalStatus to Com (in AUTOSAR the generated Rte_Write does this).
  * Both messages are filled here in one go, so they always carry the same period. The temperature
  * is the one ThermalCtrl just used: TempSensor runs before it in Task_100ms.
- * fault_flags = ThermalCtrl bits (TEMP_SENSOR) | FanMonitor bits (FAN_STATUS_TIMEOUT). FanMonitor
+ * fault_flags = ThermalCtrl bits (TEMP_SENSOR) | FanMonitor bits (bits 2~4). FanMonitor
  * runs in Task_10ms, so the value here is at most 10 ms old. The bus-off bit will be ORed in the same way.
  */
 static void Rte_SendThermalStatus(const ThermalStatusType *Data)
