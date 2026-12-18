@@ -3,6 +3,7 @@
 #include "Can.h"
 #include "Com.h"
 #include "Cdd_Bmp280.h"
+#include "Cdd_FaultInj.h"
 #include "Rte_TempSensor.h"
 #include "Rte_ThermalCtrl.h"
 
@@ -28,6 +29,7 @@ TASK(Task_10ms)
 
 TASK(Task_100ms)
 {
+    Cdd_FaultInj_MainFunction();    /* first: a start, stop or timeout applies to this whole period */
     TempSensor_Run100ms();          /* uses the value read at the end of the last period */
     ThermalCtrl_Run100ms();         /* after TempSensor: uses the temperature of this period */
     Com_MainFunctionTx();           /* A_FAN_CMD, A_THERMAL_STATUS with the values of this period */
