@@ -12,7 +12,14 @@
 #define ComConf_ComSignal_States             ((Com_SignalIdType)3u)   /* byte 5,   a_state bit 0~3, thermal_state bit 4~7 */
 #define ComConf_ComSignal_FaultFlags         ((Com_SignalIdType)4u)   /* byte 6,   bit flags */
 
-#define COM_NUM_SIGNALS                      5u
+/* B_FAN_STATUS (0x340), received */
+#define ComConf_ComSignal_FanRpm             ((Com_SignalIdType)5u)   /* byte 0~1, uint16 LE [rpm] */
+#define ComConf_ComSignal_FanDutyActual      ((Com_SignalIdType)6u)   /* byte 2,   uint8 [%] */
+#define ComConf_ComSignal_FanState           ((Com_SignalIdType)7u)   /* byte 3,   uint8, 0 INIT .. 5 FAILSAFE */
+#define ComConf_ComSignal_FanFaultFlags      ((Com_SignalIdType)8u)   /* byte 4,   board B bit flags */
+#define ComConf_ComSignal_FanAlive           ((Com_SignalIdType)9u)   /* byte 7,   uint8 */
+
+#define COM_NUM_SIGNALS                      10u
 
 /* Board A calls Com_MainFunctionTx from Task_100ms (right after ThermalCtrl), so every call sends: 1 x 100 ms */
 #define COM_TX_PERIOD_TICKS                  1u

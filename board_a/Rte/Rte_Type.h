@@ -3,6 +3,7 @@
 
 /* Application data types shared by the SWCs (in AUTOSAR: generated from the port interfaces) */
 
+#include <stdbool.h>
 #include "Std_Types.h"
 
 typedef uint8_t AmbientTempStatusType;
@@ -36,7 +37,7 @@ typedef uint8_t ThermalStateType;
 typedef uint8_t AFaultFlagsType;
 #define A_FAULT_TEMP_SENSOR         ((AFaultFlagsType)0x01U)        /* temperature fault confirmed (TempSensor FAULT) */
 /* bit 1 reserved (vibration sensor not used) */
-#define A_FAULT_FAN_STATUS_TIMEOUT  ((AFaultFlagsType)0x04U)        /* not set yet: FanMonitor */
+#define A_FAULT_FAN_STATUS_TIMEOUT  ((AFaultFlagsType)0x04U)        /* FanMonitor: no valid B_FAN_STATUS */
 #define A_FAULT_FAN_FAULT_REPORTED  ((AFaultFlagsType)0x08U)        /* not set yet: FanMonitor */
 #define A_FAULT_FAN_DUTY_MISMATCH   ((AFaultFlagsType)0x10U)        /* not set yet: FanMonitor */
 #define A_FAULT_CAN_BUS_OFF         ((AFaultFlagsType)0x20U)        /* not set yet: bus-off report */
@@ -50,5 +51,39 @@ typedef struct
     ThermalStateType ThermalState;
     AFaultFlagsType  FaultFlags;            /* thermal part only (TEMP_SENSOR); fan and CAN bits come later */
 } ThermalStatusType;
+
+/* ---- Board B fan status (B_FAN_STATUS 0x340) ---- */
+
+/* fan_state: same numbers as B_FAN_STATUS byte 3 in the CAN matrix */
+typedef uint8_t BFanStateType;
+#define B_FAN_STATE_INIT            ((BFanStateType)0U)
+#define B_FAN_STATE_STOP            ((BFanStateType)1U)
+#define B_FAN_STATE_RUN             ((BFanStateType)2U)
+#define B_FAN_STATE_FAULT           ((BFanStateType)3U)
+#define B_FAN_STATE_TEST            ((BFanStateType)4U)
+#define B_FAN_STATE_FAILSAFE        ((BFanStateType)5U)             /* command lost, board B runs 100 % */
+
+/* One received frame, all signals of the same frame */
+typedef struct
+{
+    uint16_t      FanRpm;                   /* [rpm] */
+    uint8_t       DutyActualPct;            /* [%] duty board B applies */
+    BFanStateType FanState;
+    uint8_t       BFaultFlags;              /* board B bits (NO_ROTATION, CMD_TIMEOUT, ...) */
+    uint8_t       AliveCnt;
+} BFanStatusFrameType;
+
+/* FanMonitor output: last valid frame and the board A fault bits it decided */
+typedef struct
+{
+    BFanStatusFrameType Frame;              /* last valid frame (kept during a timeout) */
+    bool                FrameValid;         /* false before the first valid frame and while timed out */
+    AFaultFlagsType     FaultFlags;         /* FanMonitor bits only (A_FAULT_FAN_MASK) */
+} FanMonitorStatusType;
+
+/* The fan bits of A_THERMAL_STATUS fault_flags that FanMonitor owns */
+#define A_FAULT_FAN_MASK            ((AFaultFlagsType)(A_FAULT_FAN_STATUS_TIMEOUT | \
+                                                       A_FAULT_FAN_FAULT_REPORTED | \
+                                                       A_FAULT_FAN_DUTY_MISMATCH))
 
 #endif /* RTE_TYPE_H */
