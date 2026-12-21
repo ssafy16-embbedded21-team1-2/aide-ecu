@@ -35,5 +35,8 @@ uint8_t Com_GetRxUpdate(PduIdType RxPduId);
 extern volatile uint32_t Com_TxOkCount;     /* PduR_ComTransmit E_OK */
 extern volatile uint32_t Com_TxFailCount;   /* 메일박스 꽉 참 등 */
 extern volatile uint32_t Com_TxConfCount;   /* 송신 완료 */
+/* Tx confirmations per Com Tx PDU (index = TxPduId). Their sum equals Com_TxConfCount, except for
+ * confirmations of a PDU number >= PDU_NUM_TX, which are only counted in Com_TxConfCount. */
+extern volatile uint32_t Com_TxConfCountPdu[PDU_NUM_TX];
 
 #endif /* COM_H_ */

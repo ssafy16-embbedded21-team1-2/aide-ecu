@@ -19,6 +19,7 @@ static uint8_t Com_TxTick;
 volatile uint32_t Com_TxOkCount   = 0u;
 volatile uint32_t Com_TxFailCount = 0u;
 volatile uint32_t Com_TxConfCount = 0u;
+volatile uint32_t Com_TxConfCountPdu[PDU_NUM_TX];   /* zero-initialised (.bss) */
 
 /* 신호 번호 검사 + 방향 검사를 한곳에서 */
 static const Com_SignalConfigType *Com_GetSignal(Com_SignalIdType SignalId, Com_DirectionType dir)
@@ -137,8 +138,11 @@ uint8_t Com_GetRxUpdate(PduIdType RxPduId)
 
 void Com_TxConfirmation(PduIdType TxPduId)
 {
-    (void)TxPduId;
     Com_TxConfCount++;
+    if (TxPduId < PDU_NUM_TX)
+    {
+        Com_TxConfCountPdu[TxPduId]++;
+    }
 }
 
 void Com_MainFunctionTx(void)
