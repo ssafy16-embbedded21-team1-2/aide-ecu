@@ -8,6 +8,7 @@
 #include "Rte_TempSensor.h"
 #include "Rte_ThermalCtrl.h"
 #include "Rte_FanMonitor.h"
+#include "Rte_CanMonitor.h"
 
 #define TASK10MS_LED_TOGGLE_COUNT	(50U)
 
@@ -20,6 +21,7 @@ TASK(Task_10ms)
     FanMonitor_Run10ms();           /* right after: sees every B_FAN_STATUS frame, 10 ms timeout resolution */
     Can_MainFunction_Write();       /* confirmation of the frames sent by Task_100ms */
     Can_MainFunction_BusOff();      /* bus-off and error counters */
+    CanMonitor_Run10ms();           /* right after: sees this period's bus-off count and confirmed frames */
     Cdd_DbgShell_MainFunction();    /* UART shell: echo within 10 ms, output limited per call */
 
 	Task10ms_Count++;
