@@ -40,7 +40,7 @@ typedef uint8_t AFaultFlagsType;
 #define A_FAULT_FAN_STATUS_TIMEOUT  ((AFaultFlagsType)0x04U)        /* FanMonitor: no valid B_FAN_STATUS */
 #define A_FAULT_FAN_FAULT_REPORTED  ((AFaultFlagsType)0x08U)        /* FanMonitor: board B reports a fault */
 #define A_FAULT_FAN_DUTY_MISMATCH   ((AFaultFlagsType)0x10U)        /* FanMonitor: duty_actual != command */
-#define A_FAULT_CAN_BUS_OFF         ((AFaultFlagsType)0x20U)        /* not set yet: bus-off report */
+#define A_FAULT_CAN_BUS_OFF         ((AFaultFlagsType)0x20U)        /* CanMonitor: bus-off, held until 50 A_THERMAL_STATUS frames went out after recovery */
 /* bit 6 TASK_OVERRUN is only a candidate, bit 7 reserved */
 
 /* Duty, states and faults travel as one element, so both CAN messages show the same period */
@@ -49,7 +49,7 @@ typedef struct
     uint8_t          DutyTargetPct;         /* [%] 0..100 */
     AStateType       AState;
     ThermalStateType ThermalState;
-    AFaultFlagsType  FaultFlags;            /* thermal part only (TEMP_SENSOR); fan and CAN bits come later */
+    AFaultFlagsType  FaultFlags;            /* thermal part only (TEMP_SENSOR); the Rte ORs in the fan and CAN bits */
 } ThermalStatusType;
 
 /* ---- Board B fan status (B_FAN_STATUS 0x340) ---- */
@@ -85,5 +85,23 @@ typedef struct
 #define A_FAULT_FAN_MASK            ((AFaultFlagsType)(A_FAULT_FAN_STATUS_TIMEOUT | \
                                                        A_FAULT_FAN_FAULT_REPORTED | \
                                                        A_FAULT_FAN_DUTY_MISMATCH))
+
+/* ---- CAN controller status (CanMonitor input and output) ---- */
+
+/* Both counters travel as one element, so a reader never mixes two reads */
+typedef struct
+{
+    uint32_t BusOffCount;                   /* bus-off events seen since boot */
+    uint32_t StatusTxConfCount;             /* A_THERMAL_STATUS frames that went out on the bus since boot */
+} CanStatusType;
+
+/* CanMonitor output: the board A fault bit it decided */
+typedef struct
+{
+    AFaultFlagsType FaultFlags;             /* CanMonitor bits only (A_FAULT_CAN_MASK) */
+} CanMonitorStatusType;
+
+/* The CAN bit of A_THERMAL_STATUS fault_flags that CanMonitor owns */
+#define A_FAULT_CAN_MASK            ((AFaultFlagsType)A_FAULT_CAN_BUS_OFF)
 
 #endif /* RTE_TYPE_H */
